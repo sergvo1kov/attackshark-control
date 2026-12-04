@@ -43,6 +43,13 @@ jobs:
             echo "release=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Release notes
+        id: notes
+        if: steps.ver.outputs.release == 'true'
+        shell: bash
+        run: |
+          { echo 'body<<EOF_NOTES'; cat .github/release-notes.md; echo; echo 'EOF_NOTES'; } >> "$GITHUB_OUTPUT"
+
       - name: Build and publish release
         if: steps.ver.outputs.release == 'true'
         uses: tauri-apps/tauri-action@v0
@@ -51,7 +58,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'AttackShark Control v__VERSION__'
-          releaseBody: 'Download the *-setup.exe file below and run it. Supports the Attack Shark X11 mouse and X68HE keyboard. / Скачайте *-setup.exe ниже и запустите. Поддерживаются мышь Attack Shark X11 и клавиатура X68HE.'
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
 

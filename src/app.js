@@ -863,6 +863,18 @@ async function rerenderSettings() {
 	pg.scrollTop = y;
 }
 
+/** Pick the release-notes section for the UI language (ru, uk, otherwise English) and render it as a list. */
+function releaseNotesHtml(body = '') {
+	const sections = {};
+	for (const part of body.split(/^##\s+/m).slice(1)) { const nl = part.indexOf('\n'); sections[part.slice(0, nl).trim()] = part.slice(nl + 1); }
+	const head = { ru: 'Что нового', uk: 'Що нового' }[lang] ?? "What's new";
+	const text = sections[head] ?? sections["What's new"];
+	const clean = (x) => esc(x.replace(/\*\*|`/g, '').trim());
+	if (!text) return body ? `<div class="hint">${clean(body.split('\n')[0].slice(0, 160))}</div>` : '';
+	const items = text.split('\n').filter((l) => /^\s*-\s+/.test(l)).map((l) => l.replace(/^\s*-\s+/, '')).slice(0, 8);
+	return `<ul class="update-notes">${items.map((i) => `<li>${clean(i)}</li>`).join('')}</ul>`;
+}
+
 RENDER.settings = async (el) => {
 	el.innerHTML = `<div class="page-head"><div><h1>${t('Настройки')}</h1><p>${t('Поведение программы, обновления и профили.')}</p></div></div><div class="stagger grid"></div>`;
 	const g = $('.grid', el);
@@ -892,7 +904,7 @@ RENDER.settings = async (el) => {
 	chk.onclick = async () => { chk.disabled = true; await checkUpdates(true); chk.disabled = false; rerenderSettings(); };
 	urow.appendChild(chk); up.appendChild(urow);
 	if (updateInfo?.newer) {
-		const box = h(`<div class="update-box"><div style="flex:1"><div class="label">${t('Вышла версия {0}', esc(updateInfo.version))}</div><div class="hint">${esc((updateInfo.notes || '').slice(0, 160))}</div></div></div>`);
+		const box = h(`<div class="update-box"><div style="flex:1"><div class="label">${t('Вышла версия {0}', esc(updateInfo.version))}</div>${releaseNotesHtml(updateInfo.notes)}</div></div>`);
 		const dl = h(`<button class="btn primary sm">${ICON.down}${t('Обновить')}</button>`);
 		dl.onclick = async () => {
 			if (!/\.exe$/i.test(updateInfo.url)) return invoke('open_url', { url: updateInfo.url });
