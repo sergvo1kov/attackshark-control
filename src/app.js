@@ -26,6 +26,13 @@ const store = {
 	get(k, d) { try { const v = localStorage.getItem('asc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
 	set(k, v) { try { localStorage.setItem('asc.' + k, JSON.stringify(v)); } catch {} },
 };
+// Buttons don't take focus on a mouse click, so Space / Enter (e.g. while testing keys) can't re-press them.
+document.addEventListener('mousedown', (e) => {
+	if (e.button !== 0 || !e.target.closest('button, [role="button"]') || e.target.closest('input, select, textarea, [contenteditable]')) return;
+	e.preventDefault();
+	const a = document.activeElement; if (a && a !== document.body && a.matches('input, select, textarea')) a.blur(); // still commit a typed value
+});
+
 /* ------------------------------ appearance ------------------------------ */
 const LOOK_DEFAULT = { theme: 'dark', effect: 'acrylic', tint: 42, blur: 100, glass: 100, glow: 100, bg: 'flow', palette: 'auto' };
 // background glow colours; 'auto' follows the device accent colour

@@ -633,3 +633,9 @@ html[data-bg='off'] .blob { display: none; }
 .tip-steps { margin: 10px 0 0; padding-left: 22px; line-height: 1.7; }
 .tip-steps li::marker { color: rgba(var(--accent-rgb), 0.95); font-weight: 700; }
 .link-btn { color: rgba(var(--accent-rgb), 1); font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(var(--accent-rgb), 0.4); }
+
+/* keyboard focus: soft accent ring instead of the default black outline (only shown for Tab navigation) */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.75); outline-offset: 2px; border-radius: 12px; }
+.nav-item:focus-visible, .seg button:focus-visible, .btn:focus-visible { outline-offset: -2px; }
+input:focus-visible, select:focus-visible, .range input:focus-visible { outline: none; }
