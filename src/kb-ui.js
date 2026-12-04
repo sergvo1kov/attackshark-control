@@ -33,7 +33,7 @@ export function initKeyboard(ctx) {
 			liveUnsub?.(); liveUnsub = () => kb.removeEventListener('travel', onT);
 			kb.setStream(true);
 		}
-		const caseEl = h(`<div class="kbd-case k-${store.get('kbColor', 'dark')} ${ledOn ? 'lit' : ''}"></div>`);
+		const caseEl = h(`<div class="kbd-case k-${store.get('kbColor', 'light')} ${ledOn ? 'lit' : ''}"></div>`);
 		caseEl.style.setProperty('--ledA', ledOn ? (0.35 + L.bright * 0.15).toFixed(2) : 0);
 		caseEl.appendChild(el);
 		return caseEl;
@@ -264,9 +264,6 @@ export function initKeyboard(ctx) {
 			bh.appendChild(row('WASD ⇄ стрелки', 'Поменять местами WASD и стрелки', toggle(o.wasdSwap, (v) => kb.setOptions({ wasdSwap: v }))));
 		}
 		g.appendChild(bh);
-		const lk = card(`<h3>Внешний вид</h3>`);
-		lk.appendChild(row('Цвет клавиатуры', 'Как рисовать X68HE в программе', seg([{ v: 'dark', label: 'Тёмная' }, { v: 'light', label: 'Светлая' }], store.get('kbColor', 'dark'), (v) => store.set('kbColor', v))));
-		g.appendChild(lk);
 		const pc = card(`<h3>Профили клавиатуры</h3><p class="sub">У каждого профиля свои срабатывание, раскладка и подсветка.</p>`);
 		pc.appendChild(seg([0, 1, 2, 3].map((v) => ({ v, label: `Профиль ${v + 1}` })), s.profile, async (v) => { try { await kb.setProfile(v); toast(`Профиль клавиатуры ${v + 1}`); } catch { toast('Не удалось переключить', true); } }, 'full accent'));
 		g.appendChild(pc);

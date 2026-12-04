@@ -286,6 +286,27 @@ const X11_SHELL = 'M105 5C150 5 188 12 198 38C202 52 201 78 201 120C201 180 206 
 const X11_LEFT = 'M101 7C64 7 24 13 13 38C9 52 9 80 9 120L9.5 176C40 181 72 183 101 183Z';
 const X11_RIGHT = 'M109 7C146 7 186 13 197 38C201 52 201 80 201 120L200.5 176C170 181 138 183 109 183Z';
 const mouseColor = () => store.get('mouseColor', 'white');
+const MOUSE_SKINS = [['white', 'Белая'], ['black', 'Чёрная'], ['red', 'Красная']];
+const KB_SKINS = [['light', 'Белая'], ['dark', 'Чёрная']];
+/** First connection of a device: ask which colour it is (white is pre-selected). */
+function askSkin(kind) {
+	const key = kind === 'mouse' ? 'mouseColorAsked' : 'kbColorAsked';
+	if (store.get(key, false)) return;
+	store.set(key, true);
+	const skins = kind === 'mouse' ? MOUSE_SKINS : KB_SKINS;
+	const cur = kind === 'mouse' ? mouseColor() : store.get('kbColor', 'light');
+	const body = h(`<div class="grid" style="gap:16px"><p class="sub" style="margin:0">Так ${kind === 'mouse' ? 'мышь' : 'клавиатура'} в программе будет выглядеть как ваша. Поменять можно в «Настройках».</p><div class="skin-pick"></div></div>`);
+	const pick = $('.skin-pick', body);
+	for (const [v, l] of skins) {
+		const opt = h(`<button class="skin-opt ${v === cur ? 'sel' : ''}"><div class="skin-prev"></div><span>${l}</span></button>`);
+		const prev = $('.skin-prev', opt);
+		if (kind === 'mouse') prev.innerHTML = x11Svg({}).replace(`c-${mouseColor()}`, `c-${v}`);
+		else prev.innerHTML = `<div class="kbd-case k-${v} mini"><div class="mini-keys">${'<i></i>'.repeat(40)}</div></div>`;
+		opt.onclick = () => { store.set(kind === 'mouse' ? 'mouseColor' : 'kbColor', v); close(); rerender(); toast(`Расцветка: ${l.toLowerCase()}`); };
+		pick.appendChild(opt);
+	}
+	const close = openSheet(kind === 'mouse' ? 'Какого цвета ваша X11?' : 'Какого цвета ваша X68HE?', body);
+}
 function x11Svg({ interactive = false, led = '#3ddcff', ledMode = 1 } = {}) {
 	const tag = (id, x, y, n) => interactive ? `<g class="tagg" data-b="${id}"><circle class="tagbg" cx="${x}" cy="${y}" r="10"/><text class="tag" x="${x}" y="${y + 4}" text-anchor="middle">${n}</text></g>` : '';
 	const ledCls = ledMode === 0 ? 'off' : [2, 4, 6].includes(ledMode) ? 'breath' : [3, 4].includes(ledMode) ? 'neon' : '';
@@ -763,10 +784,14 @@ RENDER.settings = async (el) => {
 	const app = card(`<h3>Программа</h3>`);
 	const auto = await invoke('autostart_get').catch(() => false);
 	app.appendChild(row('Запускать вместе с Windows', 'Программа стартует свёрнутой в трей и показывает заряд', toggle(!!auto, async (v) => { try { await invoke('autostart_set', { enabled: v }); } catch { toast('Не удалось изменить автозапуск', true); } })));
-	app.appendChild(row('Цвет мыши', 'Как рисовать X11 в программе', seg([{ v: 'white', label: 'Белая' }, { v: 'black', label: 'Чёрная' }, { v: 'red', label: 'Красная' }], mouseColor(), (v) => store.set('mouseColor', v))));
 	app.appendChild(row('Показывать DPI на экране', 'Стеклянная плашка поверх игр при смене DPI или профиля кнопкой мыши', toggle(store.get('osd', true), (v) => store.set('osd', v))));
 	app.appendChild(row('Сворачивать в трей при закрытии', 'Крестик скрывает окно. Полностью закрыть можно из меню в трее.', toggle(store.get('closeToTray', true), (v) => { store.set('closeToTray', v); invoke('set_close_to_tray', { enabled: v }); })));
 	g.appendChild(app);
+
+	const look = card(`<h3>Внешний вид устройств</h3><p class="sub">Выберите расцветку, чтобы мышь и клавиатура в программе выглядели как ваши.</p>`);
+	look.appendChild(row('Мышь X11', '', seg(MOUSE_SKINS.map(([v, l]) => ({ v, label: l })), mouseColor(), (v) => store.set('mouseColor', v))));
+	look.appendChild(row('Клавиатура X68HE', '', seg(KB_SKINS.map(([v, l]) => ({ v, label: l })), store.get('kbColor', 'light'), (v) => store.set('kbColor', v))));
+	g.appendChild(look);
 
 	const up = card(`<h3>Обновления</h3><p class="sub">Новые версии публикуются на GitHub. Программа проверяет их при запуске.</p>`);
 	const urow = h(`<div class="card-row" style="border:0;padding:0;margin:0"><div><div class="label">Версия <span class="num">${appVersion}</span></div><div class="hint" id="updText">${updateInfo ? (updateInfo.newer ? `Доступна версия ${updateInfo.version}` : 'У вас последняя версия') : 'Ещё не проверялось'}</div></div></div>`);
@@ -1076,11 +1101,12 @@ dev.addEventListener('state', () => { if (device === 'mouse') accentFromState();
 dev.addEventListener('connection', () => {
 	const s = dev.state;
 	updatePill(); renderProfiles(); updateSync(); renderSwitch(); updateOffline();
+	if (s.connected && !s.demo) setTimeout(() => askSkin('mouse'), 800);
 	if (!s.connected) { invoke('set_tray_tooltip', { text: 'AttackShark Control: мышь не подключена' }); startScan(); }
 });
 kb.addEventListener('connection', () => {
 	updatePill(); renderSwitch(); renderProfiles(); updateOffline(); updateSync();
-	if (kb.state.connected) { if (page.startsWith('kb-')) rerender(); } else startKbScan();
+	if (kb.state.connected) { if (page.startsWith('kb-')) rerender(); if (!kb.state.demo) setTimeout(() => askSkin('kb'), 1200); } else startKbScan();
 });
 kb.addEventListener('pending', (e) => { sync.kbPending = e.detail; updateSync(); });
 kb.addEventListener('busy', updateSync);
@@ -1146,5 +1172,6 @@ $('#recoverBtn').onclick = () => kbCtx.recoverySheet();
 	const q = new URLSearchParams(location.search);
 	if (!isTauri && q.has('demo')) { await dev.connect({ demo: true }); await kb.connect({ demo: true }); }
 	if (q.get('dev')) setDevice(q.get('dev'), false);
+	if (!isTauri && q.get('askskin')) { store.set(q.get('askskin') === 'mouse' ? 'mouseColorAsked' : 'kbColorAsked', false); setTimeout(() => askSkin(q.get('askskin')), 1500); }
 	if (q.get('page')) go(q.get('page'), true); else go(DEV_HOME[device], true);
 })();
