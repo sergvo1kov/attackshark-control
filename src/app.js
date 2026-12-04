@@ -281,18 +281,38 @@ const DEFS_SRC = `<defs>
 </defs>`;
 const DEFS = '';
 document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${DEFS_SRC}</svg>`);
+/* Attack Shark X11, top view. Silhouette traced from the real mouse; drawn in the app's glass style. */
+const X11_SHELL = 'M105 5C150 5 188 12 198 38C202 52 201 78 201 120C201 180 206 236 206 284C206 352 166 395 105 395C44 395 4 352 4 284C4 236 9 180 9 120C9 78 8 52 12 38C22 12 60 5 105 5Z';
+const X11_LEFT = 'M101 7C64 7 24 13 13 38C9 52 9 80 9 120L9.5 176C40 181 72 183 101 183Z';
+const X11_RIGHT = 'M109 7C146 7 186 13 197 38C201 52 201 80 201 120L200.5 176C170 181 138 183 109 183Z';
+const mouseColor = () => store.get('mouseColor', 'white');
+function x11Svg({ interactive = false, led = '#3ddcff', ledMode = 1 } = {}) {
+	const tag = (id, x, y, n) => interactive ? `<g class="tagg" data-b="${id}"><circle class="tagbg" cx="${x}" cy="${y}" r="10"/><text class="tag" x="${x}" y="${y + 4}" text-anchor="middle">${n}</text></g>` : '';
+	const ledCls = ledMode === 0 ? 'off' : [2, 4, 6].includes(ledMode) ? 'breath' : [3, 4].includes(ledMode) ? 'neon' : '';
+	const id = 'x' + Math.random().toString(36).slice(2, 8);
+	return `<svg viewBox="-14 -6 238 410" class="x11 c-${mouseColor()}">
+		<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient>
+		<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0" stop-color="rgba(255,255,255,.38)"/><stop offset=".35" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>
+		<ellipse cx="105" cy="398" rx="88" ry="10" class="x11-shadow"/>
+		<path d="${X11_SHELL}" class="x11-body" fill="url(#${id}s)"/>
+		<path d="${X11_SHELL}" class="x11-gloss" fill="url(#${id}g)"/>
+		<path d="${X11_LEFT}" class="x11-btn ${interactive ? 'part' : ''}" data-b="left"/>
+		<path d="${X11_RIGHT}" class="x11-btn ${interactive ? 'part' : ''}" data-b="right"/>
+		<path d="M10 176C40 182 72 184.5 105 184.5S170 182 200 176" class="x11-seam"/>
+		<rect x="87" y="9" width="36" height="86" rx="14" class="x11-housing"/>
+		<rect x="95" y="20" width="20" height="62" rx="10" class="x11-wheel ${interactive ? 'part' : ''}" data-b="middle"/>
+		${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<line x1="97" x2="113" y1="${27 + i * 6}" y2="${27 + i * 6}" class="x11-rib"/>`).join('')}
+		<rect x="-2" y="138" width="13" height="42" rx="5" class="x11-side ${interactive ? 'part' : ''}" data-b="forward"/>
+		<rect x="-2" y="188" width="13" height="42" rx="5" class="x11-side ${interactive ? 'part' : ''}" data-b="back"/>
+		<rect x="98" y="191" width="14" height="4" rx="2" class="x11-led ${ledCls}" style="--led:${led}"/>
+		${interactive ? `<path d="M105 -2l9 11h-18z" class="part arrow" data-b="wheelUp"/><path d="M105 106l9-11h-18z" class="part arrow" data-b="wheelDown"/>` : ''}
+		${tag('left', 52, 128, 1)}${tag('right', 158, 128, 2)}${tag('middle', 140, 52, 3)}${tag('forward', -26, 159, 4)}${tag('back', -26, 209, 5)}${tag('wheelUp', 140, 8, 7)}${tag('wheelDown', 140, 104, 8)}
+	</svg>`;
+}
 function mouseArt() {
 	const L = dev.state.light; const m = L?.lightMode ?? 1;
-	const cls = m === 0 ? 'off' : m === 2 || m === 4 || m === 6 ? 'breath' : m === 3 || m === 4 ? 'neon' : '';
-	const led = m === 5 || m === 6 ? hex(stageColor(dev.state.dpi?.getCurrentStage() ?? 1)) : L ? hex(L.rgb) : '#7c5cff';
-	return `<div class="mouse-art ${cls}" style="--led:${led}"><svg viewBox="0 0 200 275">${DEFS}
-		<ellipse class="led-glow" cx="100" cy="232" rx="110" ry="60" fill="url(#ledGlow)"/>
-		<path class="shell" d="M100 8C152 8 178 52 181 112l4 78c2 52-34 78-85 78S13 242 15 190l4-78C22 52 48 8 100 8z"/>
-		<path class="seam" d="M100 8v98M19 104c26 10 54 14 81 14s55-4 81-14"/>
-		<rect class="wheel" x="93" y="42" width="14" height="36" rx="7"/>
-		<rect x="94" y="88" width="12" height="16" rx="4" fill="rgba(255,255,255,.35)"/>
-		<path class="led" d="M34 228c18 18 41 27 66 27s48-9 66-27"/>
-	</svg></div>`;
+	const led = m === 5 || m === 6 ? hex(stageColor(dev.state.dpi?.getCurrentStage() ?? 1)) : L ? hex(L.rgb) : '#3ddcff';
+	return `<div class="mouse-art">${x11Svg({ led, ledMode: m })}</div>`;
 }
 
 /* ============================== HOME ============================== */
@@ -476,34 +496,21 @@ function actionLabel(slot, v) {
 	return `<b>${ACTION_NAMES[a] ?? `Действие 0x${a.toString(16)}`}</b>`;
 }
 
-const PARTS = {
-	left: '<path class="part" data-b="left" d="M116 17C66 19 36 62 33 128l-.5 22H116z"/>',
-	right: '<path class="part" data-b="right" d="M124 17c50 2 80 45 83 111l.5 22H124z"/>',
-	middle: '<rect class="part" data-b="middle" x="110" y="46" width="20" height="44" rx="10"/>',
-	wheelUp: '<path class="part" data-b="wheelUp" d="M120 24l10 13h-20z"/>',
-	wheelDown: '<path class="part" data-b="wheelDown" d="M120 109l10-13h-20z"/>',
-	dpi: '<rect class="part" data-b="dpi" x="111" y="117" width="18" height="26" rx="6"/>',
-	forward: '<rect class="part" data-b="forward" x="22" y="150" width="16" height="44" rx="7"/>',
-	back: '<rect class="part" data-b="back" x="22" y="200" width="16" height="44" rx="7"/>',
-};
-const TAGS = { left: [58, 96], right: [164, 96], middle: [136, 68], wheelUp: [136, 30], wheelDown: [136, 103], dpi: [136, 130], forward: [-2, 172], back: [-2, 222] };
 let selBtn = 'forward';
 RENDER.buttons = (el) => {
 	const s = dev.state; if (!ready()) return;
 	el.innerHTML = `<div class="page-head"><div><h1>Кнопки</h1><p>Назначьте любой кнопке другое действие: медиа, сочетание клавиш, макрос, переключение профиля и многое другое.</p></div><button class="btn ghost sm" id="resetBtns">${ICON.refresh}Сбросить</button></div>
 	<div class="btn-layout stagger"><div class="glass lit btn-art"></div><div class="glass btn-list"></div></div>`;
 	const art = $('.btn-art', el);
-	art.innerHTML = `<svg viewBox="0 0 240 400">${DEFS}<path class="body" d="M120 14C176 14 206 62 208 128l3 120c2 86-40 140-91 140S27 334 29 248l3-120C34 62 64 14 120 14z"/>
-		${Object.values(PARTS).join('')}
-		${X11_BUTTONS.map((b, i) => { const [x, y] = TAGS[b.id]; return `<g><circle class="tagbg" cx="${x + 9}" cy="${y}" r="10"/><text class="tag" x="${x + 9}" y="${y + 4}" text-anchor="middle">${i + 1}</text></g>`; }).join('')}
-	</svg>`;
+	art.innerHTML = `<div class="x11-wrap">${x11Svg({ interactive: true, led: s.light ? hex(s.light.rgb) : '#3ddcff', ledMode: s.light?.lightMode ?? 1 })}</div>
+		<button class="dpi-under part" data-b="dpi"><span class="tagbg2">6</span>Кнопка DPI <small>на нижней стороне</small></button>`;
 	const list = $('.btn-list', el);
 	X11_BUTTONS.forEach((b, i) => {
 		const r = h(`<div class="btn-row ${b.id === selBtn ? 'sel' : ''}" data-b="${b.id}"><span class="no">${i + 1}</span><span>${b.name}</span><span class="act">${actionLabel(b.slot, s.slots[b.slot])}</span>${ICON.chev}</div>`);
 		r.onclick = () => { selectBtn(el, b.id); openActionPicker(b); };
 		list.appendChild(r);
 	});
-	$$('.part', art).forEach((p) => { p.onclick = () => { selectBtn(el, p.dataset.b); openActionPicker(X11_BUTTONS.find((x) => x.id === p.dataset.b)); }; p.onmouseenter = () => selectBtn(el, p.dataset.b); });
+	$$('.part, .tagg', art).forEach((p) => { p.onclick = () => { selectBtn(el, p.dataset.b); openActionPicker(X11_BUTTONS.find((x) => x.id === p.dataset.b)); }; p.onmouseenter = () => selectBtn(el, p.dataset.b); });
 	selectBtn(el, selBtn);
 	$('#resetBtns', el).onclick = async () => { if (await confirmSheet('Сбросить кнопки?', 'Все кнопки текущего профиля вернутся к заводским действиям.', 'Сбросить')) { dev.resetButtons(); RENDER.buttons(el); } };
 };
@@ -756,6 +763,7 @@ RENDER.settings = async (el) => {
 	const app = card(`<h3>Программа</h3>`);
 	const auto = await invoke('autostart_get').catch(() => false);
 	app.appendChild(row('Запускать вместе с Windows', 'Программа стартует свёрнутой в трей и показывает заряд', toggle(!!auto, async (v) => { try { await invoke('autostart_set', { enabled: v }); } catch { toast('Не удалось изменить автозапуск', true); } })));
+	app.appendChild(row('Цвет мыши', 'Как рисовать X11 в программе', seg([{ v: 'white', label: 'Белая' }, { v: 'black', label: 'Чёрная' }, { v: 'red', label: 'Красная' }], mouseColor(), (v) => store.set('mouseColor', v))));
 	app.appendChild(row('Показывать DPI на экране', 'Стеклянная плашка поверх игр при смене DPI или профиля кнопкой мыши', toggle(store.get('osd', true), (v) => store.set('osd', v))));
 	app.appendChild(row('Сворачивать в трей при закрытии', 'Крестик скрывает окно. Полностью закрыть можно из меню в трее.', toggle(store.get('closeToTray', true), (v) => { store.set('closeToTray', v); invoke('set_close_to_tray', { enabled: v }); })));
 	g.appendChild(app);
@@ -1084,7 +1092,11 @@ async function startKbScan() {
 	if (kbScanning || !isTauri) return;
 	kbScanning = true;
 	while (!kb.state.connected && kbScanning) {
-		if (await kb.scan()) {
+		if (kbCtx.isFlashing?.()) { await new Promise((r) => setTimeout(r, 1000)); continue; }
+		const inBoot = await invoke('kb_boot_scan').catch(() => false);
+		$('#recoverBtn').hidden = !inBoot;
+		if (inBoot && device === 'kb') { $('#offlineTitle').textContent = 'Клавиатура в режиме загрузчика'; $('#offlineText').textContent = 'Похоже, прошивка была прервана. Нажмите «Восстановить», чтобы прошить клавиатуру заново.'; }
+		if (!inBoot && await kb.scan()) {
 			try { await kb.connect(); toast('Клавиатура подключена'); break; } catch (e) { console.warn(e); }
 		}
 		await new Promise((r) => setTimeout(r, 2000));
@@ -1116,7 +1128,10 @@ $('#demoBtn').onclick = async () => {
 };
 
 /* ============================== boot ============================== */
-kbApi = initKeyboard({ $, $$, h, esc, seg, toggle, range, card, row, toast, openSheet, store, RENDER, rerender, go, setAccent, PRESETS, hex, fromHex, ICON, device: () => device, page: () => page });
+const kbCtx = {};
+kbApi = initKeyboard(Object.assign(kbCtx, { $, $$, h, esc, seg, toggle, range, card, row, toast, openSheet, confirmSheet, store, RENDER, rerender, go, setAccent, PRESETS, hex, fromHex, ICON, device: () => device, page: () => page }));
+kbCtx.afterFlash = () => setTimeout(startKbScan, 2500);
+$('#recoverBtn').onclick = () => kbCtx.recoverySheet();
 (async () => {
 	setDevice(device, false);
 	renderProfiles(); updatePill(); updateSync();

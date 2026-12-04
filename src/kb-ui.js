@@ -18,8 +18,10 @@ export function initKeyboard(ctx) {
 		const keys = kb.state.keys;
 		const W = Math.max(...keys.map((k) => k.x + k.w)); const H = 5;
 		const el = h(`<div class="kbd-board ${cls}" style="--cols:${W};--rows:${H}"></div>`);
+		const L = kb.state.led; const ledOn = L && L.mode !== 0 && L.bright > 0;
+		const glow = (k) => (!ledOn ? 'transparent' : L.dazzle ? `hsl(${Math.round((k.x / W) * 300 + k.y * 18)}, 95%, 60%)` : hex(L.rgb));
 		for (const k of keys) {
-			const cap = h(`<button class="kcap" data-pos="${k.pos}" style="--x:${k.x};--y:${k.y};--w:${k.w}"><span class="kl">${esc(labelFor(k))}</span>${sub ? `<span class="ks">${sub(k) ?? ''}</span>` : ''}<i class="kfill"></i></button>`);
+			const cap = h(`<button class="kcap" data-pos="${k.pos}" style="--x:${k.x};--y:${k.y};--w:${k.w};--kled:${glow(k)}"><span class="kl">${esc(labelFor(k))}</span>${sub ? `<span class="ks">${sub(k) ?? ''}</span>` : ''}<i class="kfill"></i></button>`);
 			if (select && selection.has(k.pos)) cap.classList.add('sel');
 			cap.onclick = (e) => onKey?.(k, cap, e);
 			el.appendChild(cap);
@@ -31,7 +33,10 @@ export function initKeyboard(ctx) {
 			liveUnsub?.(); liveUnsub = () => kb.removeEventListener('travel', onT);
 			kb.setStream(true);
 		}
-		return el;
+		const caseEl = h(`<div class="kbd-case k-${store.get('kbColor', 'dark')} ${ledOn ? 'lit' : ''}"></div>`);
+		caseEl.style.setProperty('--ledA', ledOn ? (0.35 + L.bright * 0.15).toFixed(2) : 0);
+		caseEl.appendChild(el);
+		return caseEl;
 	}
 	const labelFor = (k) => {
 		const e = kb.state.keymap.slice(k.pos * 4, k.pos * 4 + 4);
@@ -259,14 +264,162 @@ export function initKeyboard(ctx) {
 			bh.appendChild(row('WASD ⇄ стрелки', 'Поменять местами WASD и стрелки', toggle(o.wasdSwap, (v) => kb.setOptions({ wasdSwap: v }))));
 		}
 		g.appendChild(bh);
+		const lk = card(`<h3>Внешний вид</h3>`);
+		lk.appendChild(row('Цвет клавиатуры', 'Как рисовать X68HE в программе', seg([{ v: 'dark', label: 'Тёмная' }, { v: 'light', label: 'Светлая' }], store.get('kbColor', 'dark'), (v) => store.set('kbColor', v))));
+		g.appendChild(lk);
 		const pc = card(`<h3>Профили клавиатуры</h3><p class="sub">У каждого профиля свои срабатывание, раскладка и подсветка.</p>`);
 		pc.appendChild(seg([0, 1, 2, 3].map((v) => ({ v, label: `Профиль ${v + 1}` })), s.profile, async (v) => { try { await kb.setProfile(v); toast(`Профиль клавиатуры ${v + 1}`); } catch { toast('Не удалось переключить', true); } }, 'full accent'));
 		g.appendChild(pc);
-		g.appendChild(h(`<div class="note"><span>🛡️</span><span><b>Прошивка, калибровка и сброс к заводским</b> отключены: эти команды могут стереть настройки датчиков или увести клавиатуру в загрузчик. Для них используйте официальную программу.</span></div>`));
+		if (!store.get('kbExperimental', false)) {
+			const gate = card(`<h3>Экспериментальные функции <span class="tag-exp">β</span></h3>
+				<p class="sub">Прошивка, калибровка датчиков и сброс к заводским настройкам. Эти функции повторяют работу официального драйвера, но не проверены на всех ревизиях X68HE. Возможны неожиданные последствия: сброс настроек, неверное срабатывание клавиш до повторной калибровки, необходимость перепрошивки.</p>`);
+			const agree = h(`<label class="consent"><input type="checkbox"><span>Я понимаю риски и соглашаюсь, что изменения вношу на свой страх и риск</span></label>`);
+			const on = h(`<button class="btn primary sm" disabled>Включить экспериментальные функции</button>`);
+			$('input', agree).onchange = (e) => (on.disabled = !e.target.checked);
+			on.onclick = () => { store.set('kbExperimental', true); RENDER['kb-settings'](el); el.classList.remove('enter'); };
+			gate.append(agree, h('<div style="height:12px"></div>'), on);
+			g.appendChild(gate);
+			return;
+		}
+		const sv = card(`<h3>Экспериментальные функции <span class="tag-exp">β</span></h3><p class="sub">Прошивка, калибровка датчиков и сброс. Делайте это по кабелю и не отключайте клавиатуру во время операций.</p>`);
+		const ver = `${(s.version >> 8).toString(16)}.${(s.version & 255).toString(16).padStart(2, '0')}`;
+		const fwBtns = h('<div style="display:flex;gap:8px"></div>');
+		const chk = h(`<button class="btn ghost sm">${ICON.refresh}Проверить обновление</button>`); const file = h(`<button class="btn ghost sm">Из файла…</button>`);
+		chk.onclick = () => firmwareSheet('server'); file.onclick = () => firmwareSheet('file');
+		fwBtns.append(chk, file);
+		sv.appendChild(row(`Прошивка <span class="num">${ver}</span>`, 'Новые версии берутся с официального сервера Rongyuan для вашей ревизии клавиатуры', fwBtns));
+		const cal = h(`<button class="btn ghost sm">Откалибровать…</button>`); cal.onclick = () => calibrationSheet();
+		sv.appendChild(row('Калибровка датчиков', 'Если клавиши срабатывают раньше или позже, чем выставлено, или Rapid Trigger ведёт себя странно', cal));
+		const rst = h(`<button class="btn danger sm">Сбросить…</button>`);
+		rst.onclick = async () => {
+			if (!(await ctx.confirmSheet('Сбросить клавиатуру к заводским?', 'Все профили, срабатывание, Snap Tap, переназначения, макросы и подсветка вернутся к заводским. Калибровка датчиков и прошивка не меняются.', 'Сбросить всё', true))) return;
+			try { await kb.factoryReset(); toast('Клавиатура сброшена к заводским настройкам'); rerender(); } catch (e) { toast('Не удалось сбросить: ' + (e?.message ?? e), true); }
+		};
+		sv.appendChild(row('Заводские настройки', 'Сбрасывает все профили клавиатуры', rst));
+		const off = h(`<button class="btn ghost sm">Скрыть</button>`);
+		off.onclick = () => { store.set('kbExperimental', false); RENDER['kb-settings'](el); el.classList.remove('enter'); };
+		sv.appendChild(row('Отозвать согласие', 'Спрятать экспериментальные функции', off));
+		g.appendChild(sv);
+	};
+
+	/* ------------------------- calibration wizard ------------------------- */
+	function calibrationSheet() {
+		const s = kb.state; const thr = kb.calibThreshold;
+		const done = new Set(); let running = false; let loop = null;
+		const body = h(`<div class="grid" style="gap:14px">
+			<div class="note"><span>ℹ️</span><span>Калибровка заново измеряет верх и низ хода каждого свитча. После старта <b>нажмите каждую клавишу до упора и отпустите</b>. Клавиша станет зелёной, когда засчитана. Не прерывайте процесс: недокалиброванные клавиши будут срабатывать неправильно.</span></div>
+			<div class="cal-board"></div>
+			<div class="card-row" style="border:0;margin:0;padding:0"><div class="label" id="calCount">Готово: 0 из ${s.keys.length}</div><div style="display:flex;gap:8px"><button class="btn primary" data-a="start">Начать калибровку</button><button class="btn primary" data-a="finish" hidden disabled>Сохранить</button></div></div></div>`);
+		const b = board({ cls: 'cal' }); $('.cal-board', body).appendChild(b);
+		const caps = new Map($$('.kcap', b).map((c) => [Number(c.dataset.pos), c]));
+		const start = $('[data-a="start"]', body); const fin = $('[data-a="finish"]', body);
+		const update = (vals) => {
+			for (const k of s.keys) {
+				const v = vals[k.pos] ?? 0; const c = caps.get(k.pos);
+				if (v >= thr) done.add(k.pos);
+				c.style.setProperty('--d', done.has(k.pos) ? 1 : Math.min(1, v / thr).toFixed(3));
+				c.classList.toggle('cal-done', done.has(k.pos));
+			}
+			$('#calCount', body).textContent = `Готово: ${done.size} из ${s.keys.length}`;
+			fin.disabled = false;
+			if (!armed) fin.textContent = done.size >= s.keys.length ? 'Сохранить калибровку' : 'Сохранить (не все клавиши)';
+		};
+		start.onclick = async () => {
+			start.disabled = true;
+			try { await kb.calibStart(); } catch (e) { toast('Клавиатура не приняла команду калибровки', true); start.disabled = false; return; }
+			running = true; start.hidden = true; fin.hidden = false;
+			(loop = async () => { while (running) { try { update(await kb.calibRead()); } catch {} await new Promise((r) => setTimeout(r, 60)); } })();
+		};
+		const finish = async () => {
+			running = false;
+			try { await kb.calibFinish(); toast('Калибровка сохранена'); } catch (e) { toast('Не удалось завершить калибровку: ' + (e?.message ?? e), true); }
+		};
+		let armed = false;
+		fin.onclick = async () => {
+			if (done.size < s.keys.length && !armed) {
+				armed = true; fin.classList.replace('primary', 'danger');
+				fin.textContent = `Точно сохранить? Засчитано ${done.size} из ${s.keys.length}`;
+				setTimeout(() => { armed = false; fin.classList.replace('danger', 'primary'); }, 4000);
+				return;
+			}
+			fin.disabled = true; await finish(); close();
+		};
+		const close = openSheet('Калибровка датчиков', body);
+		// closing the sheet mid-calibration must still end calibration mode on the keyboard
+		const sheetEl = $('#sheet');
+		const obs = new MutationObserver(() => { if (sheetEl.hidden && running) { finish(); obs.disconnect(); } else if (sheetEl.hidden) obs.disconnect(); });
+		obs.observe(sheetEl, { attributes: true, attributeFilter: ['hidden'] });
+	}
+
+	/* --------------------------- firmware sheet --------------------------- */
+	async function firmwareSheet(mode) {
+		const body = h(`<div class="grid" style="gap:14px"><div class="fw-status hint" style="margin:0">Проверяем…</div><div class="fw-actions" style="display:flex;gap:10px"></div><div class="fw-progress" hidden><div class="bar-wrap"><i></i></div><div class="hint fw-stage" style="margin-top:8px"></div></div></div>`);
+		const status = $('.fw-status', body); const actions = $('.fw-actions', body);
+		const close = openSheet('Прошивка клавиатуры', body);
+		const cur = `${(kb.state.version >> 8).toString(16)}.${(kb.state.version & 255).toString(16).padStart(2, '0')}`;
+		let loaded = null;
+		try {
+			if (mode === 'server') {
+				const info = await kb.fwCheck();
+				if (!info) { status.innerHTML = `Сервер не знает прошивок для этой ревизии (ID ${kb.state.devId}). Установлена версия ${cur}.`; return; }
+				if (!info.newer) { status.innerHTML = `У вас последняя версия <b>${cur}</b>.`; const again = h(`<button class="btn ghost sm">Всё равно перепрошить ${info.label}</button>`); again.onclick = async () => { loaded = await kb.fwDownload(info); ready(`версия ${info.label} с сервера`); }; actions.appendChild(again); return; }
+				status.innerHTML = `Доступна версия <b>${info.label}</b> (сейчас ${cur}). Скачиваем…`;
+				loaded = await kb.fwDownload(info); ready(`версия ${info.label} с сервера`);
+			} else {
+				loaded = await kb.fwPickFile(); if (!loaded) { close(); return; }
+				ready(`файл ${loaded.source}`);
+			}
+		} catch (e) { status.innerHTML = `<span style="color:#ff8a95">${esc(String(e?.message ?? e))}</span>`; }
+
+		function ready(src) {
+			status.innerHTML = `Готово к прошивке: ${esc(src)}, ${(loaded.size / 1024).toFixed(0)} КБ.<br><br><b>Во время прошивки не отключайте клавиатуру и не закрывайте программу.</b> Клавиатура перезагрузится в режим загрузчика, примерно на минуту она перестанет печатать. Если что-то пойдёт не так, клавиатуру можно восстановить повторной прошивкой отсюда же.${mode === 'file' ? '<br><br><span style="color:#ffd166">Шейте только файл именно для X68HE этой ревизии. Чужая прошивка может сделать клавиатуру неработоспособной до повторной прошивки.</span>' : ''}`;
+			actions.innerHTML = '';
+			const go = h(`<button class="btn primary">Прошить</button>`);
+			go.onclick = () => flash(go);
+			actions.appendChild(go);
+		}
+		async function flash(btn) {
+			btn.disabled = true; actions.hidden = true;
+			const pr = $('.fw-progress', body); pr.hidden = false;
+			const bar = $('.bar-wrap i', pr); const st = $('.fw-stage', pr);
+			const names = { boot: 'Перезагрузка в загрузчик…', write: 'Запись прошивки…', verify: 'Проверка…' };
+			kbFlashing = true;
+			try {
+				await kb.fwFlash((p) => { bar.style.width = `${Math.round(p.progress * 100)}%`; st.textContent = `${names[p.stage] ?? ''} ${Math.round(p.progress * 100)}%`; });
+				status.innerHTML = '<b style="color:#3dffa8">Прошивка завершена.</b> Клавиатура перезагружается и через несколько секунд подключится снова.';
+				pr.hidden = true; toast('Клавиатура прошита');
+			} catch (e) {
+				status.innerHTML = `<span style="color:#ff8a95">Ошибка: ${esc(String(e?.message ?? e))}</span><br>Не отключайте клавиатуру. Если она не печатает, откройте этот раздел снова: программа увидит загрузчик и предложит восстановление.`;
+				pr.hidden = true;
+			} finally { kbFlashing = false; ctx.afterFlash?.(); }
+		}
+	}
+	let kbFlashing = false;
+	ctx.isFlashing = () => kbFlashing;
+
+	/** Shown on the offline screen when the board sits in its bootloader. */
+	ctx.recoverySheet = async () => {
+		const body = h(`<div class="grid" style="gap:14px"><div class="note"><span>🛟</span><span>Клавиатура находится в режиме загрузчика (например, после прерванной прошивки). Прошейте её, чтобы она снова заработала.</span></div><div class="fw-actions" style="display:flex;gap:10px;flex-wrap:wrap"></div><div class="hint fw-st" style="margin:0"></div><div class="fw-progress" hidden><div class="bar-wrap"><i></i></div></div></div>`);
+		const acts = $('.fw-actions', body); const st = $('.fw-st', body);
+		const lastId = store.get('kbLastDevId', 0);
+		const doFlash = async () => {
+			acts.hidden = true; const pr = $('.fw-progress', body); pr.hidden = false;
+			try { kbFlashing = true; await kb.fwFlash((p) => { $('.bar-wrap i', pr).style.width = `${Math.round(p.progress * 100)}%`; }); st.innerHTML = '<b style="color:#3dffa8">Готово, клавиатура перезагружается.</b>'; }
+			catch (e) { st.textContent = 'Ошибка: ' + (e?.message ?? e); acts.hidden = false; } finally { kbFlashing = false; pr.hidden = true; ctx.afterFlash?.(); }
+		};
+		if (lastId) {
+			const b = h(`<button class="btn primary">Скачать прошивку для ID ${lastId}</button>`);
+			b.onclick = async () => { try { st.textContent = 'Скачиваем…'; const info = await globalThis.__TAURI__.core.invoke('kb_fw_check', { devId: lastId }); if (!info) { st.textContent = 'Сервер не нашёл прошивку'; return; } await kb.fwDownload(info); await doFlash(); } catch (e) { st.textContent = String(e?.message ?? e); } };
+			acts.appendChild(b);
+		}
+		const f = h(`<button class="btn ghost">Прошить из файла…</button>`);
+		f.onclick = async () => { const l = await kb.fwPickFile(); if (l) await doFlash(); };
+		acts.appendChild(f);
+		openSheet('Восстановление клавиатуры', body);
 	};
 
 	/* ------------------------------ lifecycle ------------------------------ */
 	ctx.onPageLeave = (from, to) => { if (from?.startsWith('kb-') && !['kb-home', 'kb-trigger'].includes(to)) stopLive(); };
-	kb.addEventListener('state', () => { if (kb.state.led && ctx.device() === 'kb') setAccent(kb.state.led.dazzle ? { r: 124, g: 92, b: 255 } : kb.state.led.rgb); if (ctx.page().startsWith('kb-')) rerender(); });
+	kb.addEventListener('state', () => { if (kb.state.devId && !kb.state.demo) store.set('kbLastDevId', kb.state.devId); if (kb.state.led && ctx.device() === 'kb') setAccent(kb.state.led.dazzle ? { r: 124, g: 92, b: 255 } : kb.state.led.rgb); if (ctx.page().startsWith('kb-')) rerender(); });
 	return { kb, stopLive };
 }

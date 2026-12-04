@@ -2,93 +2,98 @@
 
 <h1 align="center">AttackShark Control</h1>
 
-<p align="center">Современный конфигуратор для девайсов Attack Shark: мыши <b>X11</b> и клавиатуры <b>X68HE</b>.<br>
-Одна программа вместо двух официальных: интерфейс на русском, Liquid Glass, плавные анимации, трей и автозапуск.</p>
+<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
+
+<p align="center">A modern configurator for Attack Shark gear: the <b>X11</b> mouse and the <b>X68HE</b> magnetic keyboard.<br>
+One app instead of two official ones: Liquid Glass UI, smooth animations, tray and autostart.</p>
 
 ---
 
-## Зачем
+## Why
 
-Официальные программы Attack Shark выглядят устаревшими, для мыши и клавиатуры нужны две разные программы, а русского языка в них нормально нет. Здесь всё собрано в одном окне.
+The official Attack Shark software looks dated, the mouse and the keyboard need two separate programs, and neither is pleasant to use. This app puts everything in one window.
 
-Программа сделана под конкретные устройства:
+It is built for specific devices:
 
-| Устройство | Статус |
+| Device | Status |
 |---|---|
-| Мышь Attack Shark X11 (кабель и ресивер 2.4G) | ✅ поддерживается |
-| Клавиатура Attack Shark X68HE (кабель) | ✅ поддерживается |
+| Attack Shark X11 mouse (USB cable and 2.4 GHz receiver) | ✅ supported |
+| Attack Shark X68HE keyboard (USB cable) | ✅ supported |
 
-Возможно, позже появится поддержка других мышей и клавиатур Attack Shark, но это не точно.
+Support for other Attack Shark mice and keyboards may come later, but there are no promises.
 
-## Мышь X11
+> The interface is currently in Russian. An English UI is planned.
 
-- **DPI**: до 6 ступеней от 50 до 22 000, цвет каждой ступени, индикация смены DPI
-- **Попап на экране**: стеклянная плашка с текущим DPI или профилем поверх игр, когда вы нажимаете кнопку на мыши
-- **Сенсор**: частота опроса 125–1000 Гц, Angle Snapping, Ripple Control, время отклика кнопок 4–50 мс; экспериментально Motion Sync и LOD
-- **Кнопки**: мышь, DPI, медиа, системные действия, быстрые сочетания (блокировка ПК, скриншот, рабочий стол, буфер обмена…), свои сочетания, профили, подсветка
-- **Запуск программ** кнопкой мыши: любой .exe, ярлык или сайт
-- **Макросы**: запись клавиш и кнопок мыши с паузами, режимы повтора; хранятся в памяти мыши
-- **Подсветка**: 7 режимов, цвет, яркость, скорость
-- **Питание**: заряд в окне и в трее, уведомления о низком заряде, график за 48 часов и прогноз автономии, таймеры сна
-- **Профили**: 5 профилей, экспорт и импорт в файл, сброс к заводским
-- **Лаборатория**: замер реальной частоты опроса, проверка точности DPI, тест кнопок на дребезг, CPS-тест
+## X11 mouse
 
-## Клавиатура X68HE
+- **DPI**: up to 6 stages from 50 to 22,000, a colour per stage, DPI change indication
+- **On-screen display**: a glass pop-up with the current DPI or profile over your game when you press the mouse button
+- **Sensor**: polling rate 125–1000 Hz, angle snapping, ripple control, button debounce 4–50 ms; experimental Motion Sync and LOD
+- **Buttons**: mouse, DPI, media, system actions, quick shortcuts (lock PC, screenshot, show desktop, clipboard…), custom key combos, profiles, lighting
+- **Launch programs** from a mouse button: any .exe, shortcut or website
+- **Macros**: record keys and mouse buttons with delays, repeat modes; stored in the mouse
+- **Lighting**: 7 modes, colour, brightness, speed
+- **Power**: battery level in the window and the tray, low-battery notifications, 48-hour chart and runtime estimate, sleep timers
+- **Profiles**: 5 onboard profiles, export / import to a file, factory reset
+- **Lab**: real polling rate meter, DPI accuracy check, button chatter test, CPS test
 
-- **Живая визуализация**: на экране видно, насколько глубоко нажата каждая клавиша, прямо с датчиков Холла
-- **Срабатывание**: точка срабатывания и отпускания для каждой клавиши, Rapid Trigger с отдельной чувствительностью нажатия и отпускания, верхняя и нижняя мёртвые зоны, готовые пресеты
-- **Snap Tap**: пары клавиш, где побеждает последнее нажатие (A ⇄ D, W ⇄ S и свои)
-- **Переназначение**: любая клавиша, сочетание, медиа-функция или отключение
-- **Подсветка**: 21 эффект, свой цвет или радужный режим, яркость, скорость; можно повторять цвет DPI мыши
-- **Параметры**: частота опроса до 8 кГц, защита от случайных нажатий, стабилизация RT, WASD ⇄ стрелки, 4 профиля
+## X68HE keyboard
 
-## Для обоих устройств
+- **Live view**: see how deep every key is pressed, straight from the Hall-effect sensors
+- **Actuation**: per-key actuation and release points, Rapid Trigger with separate press / release sensitivity, top and bottom dead zones, presets
+- **Snap Tap**: key pairs where the last press wins (A ⇄ D, W ⇄ S or your own)
+- **Remapping**: any key, key combo, media function, or disable a key
+- **Lighting**: 21 effects with live previews, custom colour or rainbow, brightness, speed; can follow the mouse's DPI colour
+- **Settings**: polling rate up to 8 kHz, anti-mistouch, RT stabilisation, WASD ⇄ arrows, 4 profiles
+- **Service**: firmware updates from the official update server or a file, recovery from bootloader mode, sensor calibration with a live key map, factory reset
 
-- **Автопрофили по играм**: открыл игру, и мышь с клавиатурой сами переключились на нужные профили
-- Работа в фоне из трея, запуск вместе с Windows
-- Проверка обновлений программы на GitHub
+## For both devices
 
-Все настройки записываются в память устройств, поэтому работают на любом компьютере и без запущенной программы. Исключения: запуск программ кнопкой, попап DPI, уведомления и автопрофили, им нужна запущенная программа (можно свёрнутой в трей).
+- **Per-game profiles**: open a game and the mouse and keyboard switch to their profiles automatically
+- Runs in the tray, starts with Windows
+- Checks GitHub for new versions of the app
 
-## Безопасность
+All settings are written to the devices' own memory, so they work on any computer without the app. The exceptions are launching programs from a button, the DPI pop-up, notifications and per-game profiles: these need the app running (it can sit in the tray).
 
-Прошивку и калибровку программа не трогает. Команды, которые переводят устройства в загрузчик, стирают память, сбрасывают датчики клавиатуры или меняют модель, заблокированы на уровне нативной части. Для обновления прошивки используйте официальный софт.
+## Safety
 
-## Установка
+The native layer only lets known commands through to the devices. Dangerous operations (erasing memory, changing the model ID, putting the mouse into its bootloader) are blocked entirely. Keyboard firmware, calibration and factory reset are only available from dedicated dialogs with confirmation; flashing follows the official driver's procedure and, if anything goes wrong, the keyboard can be recovered by flashing again from the same app. Attack Shark does not publish mouse firmware, so there is no mouse firmware update.
 
-1. Откройте [Releases](../../releases/latest).
-2. Скачайте `AttackShark.Control_x.y.z_x64-setup.exe` и запустите.
-3. Подключите устройства.
+## Installation
 
-Нужна Windows 10/11 с WebView2 (в Windows 11 он уже есть).
+1. Open [Releases](../../releases/latest).
+2. Download `AttackShark.Control_x.y.z_x64-setup.exe` and run it.
+3. Plug in your devices.
 
-## Сборка из исходников
+Requires Windows 10/11 with WebView2 (already included in Windows 11).
+
+## Building from source
 
 ```bash
 npm install
 npx tauri build
 ```
 
-Нужны [Rust](https://rustup.rs) и Node.js 20+. Готовый установщик появится в `src-tauri/target/release/bundle/nsis/`.
+You need [Rust](https://rustup.rs) and Node.js 20+. The installer ends up in `src-tauri/target/release/bundle/nsis/`.
 
-Без устройств интерфейс можно посмотреть в браузере: запустите статический сервер в папке `src` и откройте `index.html?demo`.
+You can preview the UI without any devices: serve the `src` folder with any static server and open `index.html?demo`.
 
-Релиз собирается автоматически: поднимите версию в `src-tauri/tauri.conf.json` и отправьте изменения в `main`.
+Releases are built automatically: bump the version in `src-tauri/tauri.conf.json` and push to `main`.
 
-## Устройство проекта
+## Project layout
 
-- `src/` — интерфейс (HTML/CSS/JS, без сборщика)
-- `src/lib/shark-protocol.js` — протокол мыши, собранный из [attack-shark-x11-driver](https://github.com/HarukaYamamoto0/attack-shark-x11-driver) (`tools/build.ts`)
-- `src/lib/device.js` — мышь: очередь команд, профили, раскладка кнопок X11, события, демо-режим
-- `src/lib/keyboard.js` — клавиатура: протокол RY5088, магнитные свитчи, раскладка, живой поток, демо-режим
-- `src-tauri/` — нативная часть на Rust: HID для обоих устройств, трей, автозапуск, попап, слежение за активным приложением
+- `src/` — UI (plain HTML/CSS/JS, no bundler)
+- `src/lib/shark-protocol.js` — mouse protocol, bundled from [attack-shark-x11-driver](https://github.com/HarukaYamamoto0/attack-shark-x11-driver) (`tools/build.ts`)
+- `src/lib/device.js` — mouse: command queue, profiles, X11 button layout, events, demo mode
+- `src/lib/keyboard.js` — keyboard: RY5088 protocol, magnetic switches, layout, live travel, service functions, demo mode
+- `src-tauri/` — native Rust side: HID for both devices, firmware flasher, tray, autostart, on-screen display, foreground app watcher
 
-## Благодарности и лицензии
+## Credits and licences
 
-- Протокол X11: [HarukaYamamoto0/attack-shark-x11-driver](https://github.com/HarukaYamamoto0/attack-shark-x11-driver) (MIT)
-- Протокол RY5088 разобран по официальному драйверу; формат живого потока сверен с заметками [peko/Magnetic_MIDI](https://github.com/peko/Magnetic_MIDI) и [dniminenn/sharkfin](https://github.com/dniminenn/sharkfin)
-- Шрифт [Inter](https://rsms.me/inter/) (SIL Open Font License 1.1)
+- X11 protocol: [HarukaYamamoto0/attack-shark-x11-driver](https://github.com/HarukaYamamoto0/attack-shark-x11-driver) (MIT)
+- RY5088 protocol decoded from the official driver; the live travel format was cross-checked with notes from [peko/Magnetic_MIDI](https://github.com/peko/Magnetic_MIDI) and [dniminenn/sharkfin](https://github.com/dniminenn/sharkfin)
+- [Inter](https://rsms.me/inter/) typeface (SIL Open Font License 1.1)
 
-Код проекта распространяется по лицензии MIT, подробности в [LICENSE](LICENSE) и [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The project is MIT licensed, see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Проект не связан с Attack Shark или Rongyuan и не одобрен ими. Все торговые марки принадлежат их владельцам.
+This project is not affiliated with or endorsed by Attack Shark or Rongyuan. All trademarks belong to their owners.

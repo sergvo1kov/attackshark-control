@@ -454,3 +454,65 @@ select.textbox option { background: #1b1d2e; }
 .fxmode { height: 96px !important; background: rgba(0, 0, 0, 0.28); }
 .fxmode .fxc { position: absolute; inset: 6px 8px auto 8px; width: calc(100% - 16px); height: 64px; }
 .fxmode.sel { background: rgba(var(--accent-rgb), 0.16); }
+.bar-wrap { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
+.bar-wrap i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(var(--accent-rgb), 1), #3dffa8); transition: width 0.3s var(--ease-out); }
+.kbd-board.cal .kfill { background: linear-gradient(0deg, rgba(255, 209, 102, 0.9), rgba(255, 209, 102, 0.3)); }
+.kbd-board.cal .kcap.cal-done .kfill { background: linear-gradient(0deg, rgba(61, 255, 168, 0.95), rgba(61, 255, 168, 0.4)); }
+.sheet { width: min(860px, calc(100vw - 60px)); }
+.consent { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 12px 14px; border-radius: 14px; background: rgba(255, 209, 102, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.3); font-weight: 500; user-select: none; }
+.consent input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: rgb(var(--accent-rgb)); flex: none; }
+
+/* ---------- Attack Shark X11 drawing ---------- */
+.x11 { --s1: rgba(255, 255, 255, 0.92); --s2: rgba(214, 218, 230, 0.78); --btn: rgba(255, 255, 255, 0.55); --seam: rgba(30, 34, 50, 0.28); --edge: rgba(255, 255, 255, 0.9); --hous: #9aa0ad; --wheel: #1d2028; width: 100%; height: 100%; overflow: visible; }
+.x11.c-black { --s1: rgba(70, 74, 90, 0.92); --s2: rgba(18, 20, 28, 0.9); --btn: rgba(255, 255, 255, 0.06); --seam: rgba(0, 0, 0, 0.55); --edge: rgba(255, 255, 255, 0.28); --hous: #3a3e4a; --wheel: #0c0d12; }
+.x11.c-red { --s1: rgba(255, 92, 92, 0.95); --s2: rgba(178, 22, 36, 0.92); --btn: rgba(255, 255, 255, 0.12); --seam: rgba(60, 0, 8, 0.45); --edge: rgba(255, 220, 220, 0.6); --hous: #6b1a22; --wheel: #22070b; }
+.x11-shadow { fill: rgba(0, 0, 0, 0.35); }
+.x11-body { stroke: var(--edge); stroke-width: 1.2; }
+.x11-gloss { pointer-events: none; }
+.x11-btn { fill: var(--btn); stroke: none; transition: fill 0.25s; }
+.x11-seam { fill: none; stroke: var(--seam); stroke-width: 1.4; }
+.x11-housing { fill: var(--hous); opacity: 0.9; }
+.x11-wheel { fill: var(--wheel); stroke: rgba(255, 255, 255, 0.18); stroke-width: 1; transition: fill 0.25s; }
+.x11-rib { stroke: rgba(255, 255, 255, 0.16); stroke-width: 1.6; pointer-events: none; }
+.x11-side { fill: var(--hous); stroke: var(--edge); stroke-width: 0.8; transition: fill 0.25s; }
+.x11-led { fill: var(--led); }
+.x11-led.off { opacity: 0.12; }
+.x11-led.breath { animation: breath 3s ease-in-out infinite; }
+.x11-led.neon { animation: neonFill 6s linear infinite; }
+@keyframes neonFill { 0% { fill: #ff3b6b; } 25% { fill: #ffd23b; } 50% { fill: #3bffa0; } 75% { fill: #3bb8ff; } 100% { fill: #ff3b6b; } }
+.mouse-art { position: relative; width: 190px; height: 300px; margin: auto; }
+.mouse-art::after { content: ''; position: absolute; left: 50%; top: 44%; width: 26px; height: 26px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, var(--ledc, transparent), transparent 70%); pointer-events: none; }
+/* interactive (Buttons page) */
+.btn-art { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.x11-wrap { width: 230px; height: 400px; }
+.x11 .part { cursor: pointer; }
+.x11 .x11-btn.part:hover, .x11 .x11-side.part:hover, .x11 .x11-wheel.part:hover { fill: rgba(var(--accent-rgb), 0.45); }
+.x11 .part.sel { fill: rgba(var(--accent-rgb), 0.7) !important; }
+.x11 .arrow { fill: rgba(255, 255, 255, 0.35); }
+.x11 .arrow:hover, .x11 .arrow.sel { fill: rgba(var(--accent-rgb), 0.9); }
+.x11 .tagbg { fill: rgba(10, 12, 24, 0.72); stroke: rgba(255, 255, 255, 0.45); }
+.x11 .tag { font: 700 11px 'Inter'; fill: #fff; pointer-events: none; }
+.x11 .tagg { cursor: pointer; }
+.dpi-under { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; font-weight: 600; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); transition: background 0.2s; }
+.dpi-under small { color: var(--text-3); font-weight: 500; }
+.dpi-under:hover, .dpi-under.sel { background: rgba(var(--accent-rgb), 0.3); }
+.tagbg2 { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: rgba(10, 12, 24, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45); }
+
+/* ---------- Attack Shark X68HE drawing ---------- */
+.kbd-case {
+	--case1: #30333d; --case2: #15161c; --cap1: #2e3039; --cap2: #1d1e25; --face: rgba(255, 255, 255, 0.06); --legend: #eef0f6; --sub: rgba(238, 240, 246, 0.6); --rim: rgba(255, 255, 255, 0.16);
+	position: relative; padding: 1.2%; border-radius: 14px; container-type: inline-size;
+	background: linear-gradient(170deg, var(--case1), var(--case2));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 40px -14px rgba(0, 0, 0, 0.7);
+}
+.kbd-case.k-light { --case1: #f1f2f6; --case2: #c8ccd6; --cap1: #fbfbfd; --cap2: #e3e5ec; --face: rgba(255, 255, 255, 0.7); --legend: #2a2c35; --sub: rgba(42, 44, 53, 0.6); --rim: rgba(0, 0, 0, 0.12); }
+.kbd-case .kbd-board { container-type: inline-size; }
+.kbd-case .kcap { background: linear-gradient(175deg, var(--cap1), var(--cap2)); box-shadow: inset 0 0 0 1px var(--rim), 0 0.35cqw 0 rgba(0, 0, 0, 0.45); color: var(--legend); overflow: visible; }
+.kbd-case .kcap .ks { color: var(--sub); }
+/* OEM-style dished top face */
+.kbd-case .kcap::after { content: ''; position: absolute; inset: 9% 12% 22% 12%; border-radius: 0.8cqw; background: linear-gradient(180deg, var(--face), transparent 80%); pointer-events: none; z-index: 1; }
+/* south-facing RGB: light leaks from under the lower edge of each cap */
+.kbd-case .kcap::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: -0.45cqw; height: 0.9cqw; border-radius: 50%; background: var(--kled); opacity: var(--ledA); filter: blur(0.45cqw); pointer-events: none; z-index: 0; }
+.kbd-case .kcap:hover { background: linear-gradient(175deg, var(--cap1), var(--cap2)); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.7), 0 0.35cqw 0 rgba(0, 0, 0, 0.45); }
+.kbd-case .kcap.sel { background: linear-gradient(170deg, rgba(var(--accent-rgb), 0.75), rgba(var(--accent-rgb), 0.4)); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.8), 0 0.35cqw 0 rgba(0, 0, 0, 0.45); }
+.kbd-case .kcap .kfill { border-radius: inherit; overflow: hidden; }

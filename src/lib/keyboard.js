@@ -53,7 +53,7 @@ for (let i = 0; i < 26; i++) LABEL[0x04 + i] = String.fromCharCode(65 + i);
 for (let i = 1; i <= 12; i++) LABEL[0x39 + i] = 'F' + i;
 export const hidLabel = (u) => LABEL[u] ?? `0x${u.toString(16)}`;
 
-const WIDTH = { 0x2a: 2, 0x2b: 1.5, 0x31: 1.5, 0x39: 1.75, 0x28: 2.25, 0xe1: 2.25, 0xe5: 1.75, 0x2c: 6.25, 0xe0: 1.25, 0xe3: 1.25, 0xe2: 1.25, 0xe6: 1.25, 0xe4: 1.25 };
+const WIDTH = { 0x2a: 2, 0x2b: 1.5, 0x31: 1.5, 0x39: 1.75, 0x28: 2.25, 0xe1: 2.25, 0xe5: 1.75, 0x2c: 6.25, 0xe0: 1.25, 0xe3: 1.25, 0xe2: 1.25, 0xe6: 1.25, 0xe4: 1 };
 
 /** Build drawable keys from a factory matrix: [{pos, hid, label, x, y, w}] in key units. */
 export function buildLayout(matrix) {
@@ -67,7 +67,7 @@ export function buildLayout(matrix) {
 		else if (e[0] === 10 && e[1] === 1) label = 'Fn';
 		else continue;
 		if (hid === 0x32 || hid === 0x64) continue; // ISO-only positions, absent on the ANSI board
-		keys.push({ pos, row, col, hid, label: label ?? hidLabel(hid), w: hid ? WIDTH[hid] ?? 1 : 1.25 });
+		keys.push({ pos, row, col, hid, label: label ?? hidLabel(hid), w: hid ? WIDTH[hid] ?? 1 : 1 });
 	}
 	const rows = [1, 2, 3, 4, 5].map((r) => keys.filter((k) => k.row === r).sort((a, b) => a.col - b.col));
 	rows.forEach((list, ri) => {
@@ -126,6 +126,7 @@ class MockKbTransport {
 	async send(a) {
 		const c = a[0]; this.last = Array.from(a);
 		if (c === KB_CMD.SET_MAGNET_REPORT) this.stream = !!a[1];
+		if (c === 0x1c && a[1] === 1) this.calT = 0;
 		if (c === KB_CMD.SET_PROFILE) this.profile = a[1];
 		if (c === KB_CMD.SET_REPORT) this.rate = a[2];
 		if (c === KB_CMD.SET_DEBOUNCE) this.debounce = a[1];
@@ -148,6 +149,12 @@ class MockKbTransport {
 		else if (c === KB_CMD.GET_LED) out.set([0x87, ...this.led.slice(1)]);
 		else if (c === KB_CMD.GET_KBOPTION) out.set(this.opt);
 		else if (c === KB_CMD.GET_KEYMATRIX) out.set(this.keymap.slice(this.last[3] * 64, this.last[3] * 64 + 64));
+		else if (c === KB_CMD.GET_MULTI_MAGNET && this.last[1] === 254) {
+			// calibration readout: keys get "pressed" one by one in the demo
+			this.calT = (this.calT ?? 0) + 1;
+			const arr = []; for (let p = 0; p < POSITIONS; p++) { const v = Math.max(0, Math.min(340, (this.calT * 9 - (p % 40) * 6))); arr.push(v & 255, v >> 8); }
+			out.set(arr.slice(this.last[3] * 64, this.last[3] * 64 + 64));
+		}
 		else if (c === KB_CMD.GET_MULTI_MAGNET) { const arr = this.ops[this.last[1]] ?? []; out.set(arr.slice(this.last[3] * 64, this.last[3] * 64 + 64)); }
 		return out;
 	}
@@ -412,6 +419,68 @@ export class SharkKeyboard extends EventTarget {
 		this.emit('saved', 'keymap');
 	}
 	defaultEntry(pos) { return this.state.matrix.slice(pos * 4, pos * 4 + 4); }
+
+	/* ---------------- service: reset, calibration, firmware ---------------- */
+	async factoryReset() {
+		await this.cmd([0x01], { wait: 2000 });
+		await this.loadAll();
+	}
+
+	/** Threshold of the travel readout that counts a key as fully pressed (official driver). */
+	get calibThreshold() { return this.state.version && this.state.version < 768 ? 1 : 300; }
+	async calibStart() {
+		await this.setStream(false);
+		await this.cmd([0x1c, 1], { wait: 120 });
+		await this.cmd([0x1c, 0], { wait: 120 });
+		await this.cmd([0x1e, 1], { wait: 300 });
+	}
+	/** Raw travel per matrix position while calibrating. */
+	async calibRead() { return SharkKeyboard.words(await this.readPages(254, 4)); }
+	async calibFinish() {
+		await this.cmd([0x1e, 0], { wait: 500 });
+		this.state.mag = await this.readMagnet();
+		this.emit('state', this.state);
+	}
+
+	/** Ask the vendor server for the latest firmware of this exact model revision. */
+	async fwCheck() {
+		const s = this.state;
+		if (s.demo || !this.isTauri) return { version: 'v405', file_path: 'demo', newer: true, label: '4.05' };
+		const info = await tauri().core.invoke('kb_fw_check', { devId: s.devId });
+		if (!info) return null;
+		const first = info.version.split('_').filter(Boolean)[0] ?? '';
+		const num = parseInt((first.match(/\d+/g) ?? []).join('') || '0', 16);
+		return { ...info, newer: num > s.version, label: (num >> 8).toString(16) + '.' + (num & 255).toString(16).padStart(2, '0') };
+	}
+	async fwDownload(info) {
+		if (this.state.demo || !this.isTauri) { await sleep(600); return { size: 118784, source: 'демо' }; }
+		return tauri().core.invoke('kb_fw_download', { filePath: info.file_path, version: info.version });
+	}
+	async fwPickFile() {
+		if (!this.isTauri) return null;
+		return tauri().core.invoke('kb_fw_pick_file');
+	}
+	/** Flash the loaded image. Resolves when the bootloader confirms; the board then reboots. */
+	async fwFlash(onProgress) {
+		if (this.state.demo || !this.isTauri) {
+			for (let i = 0; i <= 50; i++) { onProgress?.({ stage: i === 0 ? 'boot' : 'write', progress: i / 50 }); await sleep(60); }
+			onProgress?.({ stage: 'verify', progress: 1 });
+			return true;
+		}
+		await this.setStream(false);
+		const un = await tauri().event.listen('kb-flash', (e) => onProgress?.(e.payload));
+		try {
+			this.timers.forEach((x) => clearTimeout(x)); this.timers.clear();
+			await tauri().core.invoke('kb_fw_flash');
+			return true;
+		} finally {
+			un();
+			// the worker already released the device; reset local state so the app reconnects after reboot
+			this.un?.(); try { this.t?.un?.forEach((u) => u()); } catch {}
+			this.t = null; this.state = this.empty();
+			this.emit('connection', this.state);
+		}
+	}
 
 	async setStream(on) {
 		if (!this.t || this.state.streaming === on) return;
