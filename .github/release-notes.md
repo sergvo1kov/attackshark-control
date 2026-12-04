@@ -1,4 +1,5 @@
 ## Что нового
+- В «Настройках» под описанием программы появилась подпись автора со ссылкой на GitHub
 - Программа теперь называется AttackShark Control Center
 - Белая мышь X11 на экране стала светлее, в тон белой клавиатуре
 - Пробел и Enter больше не нажимают кнопки интерфейса после клика мышью (удобно в «Обзоре» клавиатуры), рамка фокуса для Tab теперь в цвет акцента
@@ -9,6 +10,7 @@
 - Обновление прямо из программы, 10 языков, светлая тема и настройки размытия окна (с версии 0.4.0)
 
 ## Що нового
+- У «Налаштуваннях» під описом програми з'явився підпис автора з посиланням на GitHub
 - Програма тепер називається AttackShark Control Center
 - Біла миша X11 на екрані стала світлішою, у тон білій клавіатурі
 - Пробіл і Enter більше не натискають кнопки інтерфейсу після кліку мишею (зручно в «Огляді» клавіатури), рамка фокуса для Tab тепер у колір акценту
@@ -19,6 +21,7 @@
 - Оновлення прямо з програми, 10 мов, світла тема й налаштування розмиття вікна (з версії 0.4.0)
 
 ## What's new
+- Settings now credit the author, with a link to GitHub
 - The app is now called AttackShark Control Center
 - The white X11 mouse looks brighter on screen, matching the white keyboard
 - Space and Enter no longer press interface buttons after a mouse click (handy in the keyboard Overview); the Tab focus ring now uses the accent color

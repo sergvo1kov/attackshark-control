@@ -639,5 +639,7 @@ export default {
 	"Вставьте его обратно": "Steck ihn wieder ein",
 	"Иногда это нужно сделать дважды. Обычно такое бывает только один раз, сразу после установки.": "Manchmal muss man das zweimal machen. Meist passiert das nur einmal, direkt nach der Installation.",
 	"Понятно": "Verstanden",
-	"Мышь не двигается?": "Maus bewegt sich nicht?"
+	"Мышь не двигается?": "Maus bewegt sich nicht?",
+	"Создал {0}": "Erstellt von {0}",
+	"Сергей Волков": "Serhii Volkov"
 };
