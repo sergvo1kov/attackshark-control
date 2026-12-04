@@ -234,6 +234,7 @@ const DEFS_SRC = `<defs>
 	<linearGradient id="shellGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.34)"/><stop offset=".55" stop-color="rgba(255,255,255,.08)"/><stop offset="1" stop-color="rgba(255,255,255,.16)"/></linearGradient>
 	<linearGradient id="shellGrad2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.18)"/><stop offset="1" stop-color="rgba(255,255,255,.04)"/></linearGradient>
 	<linearGradient id="battGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3dffa8"/><stop offset="1" stop-color="#19d3ff"/></linearGradient>
+	<linearGradient id="battFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(61,255,168,.35)"/><stop offset="1" stop-color="rgba(61,255,168,0)"/></linearGradient>
 </defs>`;
 const DEFS = '';
 document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${DEFS_SRC}</svg>`);
@@ -362,7 +363,10 @@ RENDER.sensor = (el) => {
 	kr.appendChild(range({ min: 4, max: 50, step: 2, value: s.light.keyResponse, unit: ' мс', onChange: (v) => dev.setKeyResponse(v) }));
 	g.appendChild(kr);
 
-	g.appendChild(h(`<div class="note"><span>ℹ️</span><span><b>Motion Sync и высота отрыва (LOD)</b> в протоколе есть, но сенсор PAW3311 в X11 их не поддерживает, поэтому эти пункты скрыты, чтобы не путать.</span></div>`));
+	const ex = card(`<h3>Экспериментально <span class="tag-exp">β</span></h3><p class="sub">Эти поля есть в протоколе и в официальной программе, но по данным разбора сенсор PAW3311 их, скорее всего, игнорирует. Проверьте в «Лаборатории», есть ли разница.</p>`);
+	ex.appendChild(row('Motion Sync', 'Синхронизация данных сенсора с опросом USB', toggle(s.dpi.getMotionSync(), (v) => dev.setMotionSync(v))));
+	ex.appendChild(row('Высота отрыва (LOD)', 'На какой высоте мышь перестаёт отслеживать поверхность', seg([{ v: 2, label: '0,7 мм' }, { v: 0, label: '1 мм' }, { v: 1, label: '2 мм' }], safe(() => s.dpi.getLiftOffDistance(), 0), (v) => dev.setLod(v))));
+	g.appendChild(ex);
 };
 
 /* ============================== BUTTONS ============================== */
@@ -389,14 +393,27 @@ const CATS = [
 		[FA.PROFILE_CYCLE, 'Профиль по кругу', '①'], [FA.PROFILE_UP, 'Следующий профиль', '⇡'], [FA.PROFILE_DOWN, 'Предыдущий профиль', '⇣'],
 		[FA.POLLING_RATE_CYCLE, 'Частота опроса по кругу', '≋'], [FA.LIGHTING_MODE_CYCLE, 'Режим подсветки по кругу', '✺'], [FA.LED_TOGGLE, 'Вкл/выкл подсветку', '◐'],
 	] },
+	{ id: 'quick', n: 'Быстрые' },
+	{ id: 'launch', n: 'Запуск' },
 	{ id: 'keys', n: 'Клавиши' },
 	{ id: 'macro', n: 'Макрос' },
 ];
+// Windows shortcuts sent by the mouse itself (mods: 1 Ctrl, 2 Shift, 4 Alt, 8 Win; HID usages)
+const QUICK = [
+	[8, 0x0f, 'Заблокировать ПК', '🔒'], [8, 0x07, 'Показать рабочий стол', '▭'], [10, 0x16, 'Скриншот области', '✂'],
+	[4, 0x2b, 'Переключить окно (Alt+Tab)', '⇆'], [8, 0x2b, 'Все окна (Win+Tab)', '⊞'], [4, 0x3d, 'Закрыть окно (Alt+F4)', '✕'],
+	[1, 0x06, 'Копировать', '⧉'], [1, 0x19, 'Вставить', '📋'], [1, 0x1b, 'Вырезать', '✂'], [1, 0x1d, 'Отменить', '↶'], [1, 0x1c, 'Повторить', '↷'],
+	[8, 0x19, 'Буфер обмена (Win+V)', '📎'], [8, 0x08, 'Проводник', '📁'], [3, 0x29, 'Диспетчер задач', '📈'], [9, 0x07, 'Новый рабочий стол', '▣'],
+	[1, 0x17, 'Новая вкладка (Ctrl+T)', '+'], [1, 0x1a, 'Закрыть вкладку (Ctrl+W)', '−'], [3, 0x17, 'Вернуть вкладку', '↺'],
+];
+const quickName = (m, k) => QUICK.find(([qm, qk]) => qm === m && qk === k)?.[2];
+const launchMap = () => store.get('launch', {});
 const ACTION_NAMES = Object.fromEntries(CATS.flatMap((c) => c.items ?? []).map(([a, n]) => [a, n]));
 const macroBinds = () => store.get('macroBind', {});
 function actionLabel(slot, v) {
 	const [a, m, k] = v ?? [FA.DISABLE_BUTTON, 0, 0];
-	if (a === FA.KEYBOARD) return `Клавиши: <b>${esc(comboLabel(m, k))}</b>`;
+	if (a === FA.KEYBOARD) { const q = quickName(m, k); return q ? `<b>${esc(q)}</b>` : `Клавиши: <b>${esc(comboLabel(m, k))}</b>`; }
+	if (a === FA.LAUNCH_PROGRAM) { const t = launchMap()[`${dev.state.profile}:${slot}`]; return `Запуск: <b>${esc(t ? shortTarget(t) : 'не выбрано')}</b>`; }
 	if (a === FA.CUSTOM_MACRO) { const mid = macroBinds()[`${dev.state.profile}:${slot}`]; const mm = store.get('macros', []).find((x) => x.id === mid); return `Макрос: <b>${esc(mm?.name ?? '№' + k)}</b>`; }
 	if (a === FA.MODE_KEY) return '<b>Переключение режима связи</b>';
 	return `<b>${ACTION_NAMES[a] ?? `Действие 0x${a.toString(16)}`}</b>`;
@@ -441,7 +458,7 @@ function selectBtn(el, id) {
 
 function openActionPicker(btn) {
 	const cur = dev.state.slots[btn.slot] ?? [FA.DISABLE_BUTTON, 0, 0];
-	let cat = cur[0] === FA.KEYBOARD ? 'keys' : cur[0] === FA.CUSTOM_MACRO ? 'macro' : (CATS.find((c) => c.items?.some(([a]) => a === cur[0]))?.id ?? 'mouse');
+	let cat = cur[0] === FA.KEYBOARD ? (quickName(cur[1], cur[2]) ? 'quick' : 'keys') : cur[0] === FA.LAUNCH_PROGRAM ? 'launch' : cur[0] === FA.CUSTOM_MACRO ? 'macro' : (CATS.find((c) => c.items?.some(([a]) => a === cur[0]))?.id ?? 'mouse');
 	const body = h(`<div><div class="cat-tabs"></div><div class="cat-body"></div></div>`);
 	const apply = (a, m = 0, k = 0) => {
 		if (btn.slot === 1 && a !== FA.LEFT_CLICK && !Object.values(dev.state.slots).some(([x], i) => x === FA.LEFT_CLICK && Number(Object.keys(dev.state.slots)[i]) !== 1)) {
@@ -459,6 +476,29 @@ function openActionPicker(btn) {
 				b.onclick = () => apply(a); grid.appendChild(b);
 			}
 			cb.appendChild(grid);
+		} else if (cat === 'quick') {
+			const grid = h('<div class="actions-grid"></div>');
+			for (const [m, k, n, ic] of QUICK) {
+				const b = h(`<button class="action ${cur[0] === FA.KEYBOARD && cur[1] === m && cur[2] === k ? 'sel' : ''}"><span class="ic">${ic}</span><span>${n}<br><small class="hint">${esc(comboLabel(m, k))}</small></span></button>`);
+				b.onclick = () => apply(FA.KEYBOARD, m, k); grid.appendChild(b);
+			}
+			cb.appendChild(grid);
+			cb.appendChild(h('<div class="hint" style="margin-top:12px">Сочетание выполняет сама мышь, поэтому работает даже без запущенной программы.</div>'));
+		} else if (cat === 'launch') {
+			const key = `${dev.state.profile}:${btn.slot}`;
+			let target = launchMap()[key] ?? '';
+			const box = h(`<div class="grid" style="gap:12px">
+				<div class="note"><span>🚀</span><span>Кнопка запустит программу, файл или сайт. Это делает AttackShark Control, поэтому программа должна работать (можно свёрнутой в трей).</span></div>
+				<div style="display:flex;gap:10px"><input class="textbox" style="flex:1" placeholder="C:\\Games\\game.exe или https://…" value="${esc(target)}"><button class="btn ghost">Обзор…</button></div>
+				<div><button class="btn primary">Назначить</button></div></div>`);
+			const inp = $('input', box); const [browse, ok] = $$('button', box);
+			browse.onclick = async () => { const p = await invoke('pick_program'); if (p) inp.value = p; };
+			ok.onclick = () => {
+				const t = inp.value.trim(); if (!t) return toast('Укажите программу или ссылку', true);
+				const m = launchMap(); m[key] = t; store.set('launch', m);
+				apply(FA.LAUNCH_PROGRAM);
+			};
+			cb.appendChild(box);
 		} else if (cat === 'keys') {
 			let mods = cur[0] === FA.KEYBOARD ? cur[1] : 0; let key = cur[0] === FA.KEYBOARD ? cur[2] : 0;
 			const cap = h(`<div class="capture" tabindex="0"><div class="hint" style="margin:0">Нажмите сочетание клавиш, например Ctrl + C</div><div class="combo"></div><div class="hint" style="margin:0">Можно с Ctrl, Shift, Alt и Win</div></div>`);
@@ -489,6 +529,7 @@ function openActionPicker(btn) {
 	draw();
 }
 const stripTags = (s) => s.replace(/<[^>]+>/g, '');
+const shortTarget = (t) => (/^https?:/.test(t) ? t.replace(/^https?:\/\//, '').replace(/\/$/, '') : t.split(/[\\/]/).pop().replace(/\.(exe|lnk|url)$/i, ''));
 
 async function writeMacroTo(m, btn) {
 	try {
@@ -635,11 +676,17 @@ RENDER.power = (el) => {
 	const tips = card(`<h3>${ICON.bolt.replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:#3dffa8;stroke-width:2"')}Как это работает</h3><p class="sub" style="margin-top:8px">Заряд приходит от самой мыши, обычно раз в несколько минут. Сразу после подключения мышь иногда показывает 100%, точное значение придёт следом.</p><p class="sub">Через кабель или на зарядной станции мышь всегда в режиме зарядки, а процент показывает последнее измерение.</p><p class="sub" style="margin:0">Сон и глубокий сон влияют только на работу от батареи.</p>`);
 	top.appendChild(tips);
 	g.appendChild(top);
+	const fc = batteryForecast();
+	const hc = card(`<h3>История заряда</h3><p class="sub">${fc ? `При текущем темпе (${fc.rate.toFixed(1)}% в час) заряда хватит примерно на <b style="color:var(--text)">${fc.left >= 1 ? Math.round(fc.left) + ' ч' : Math.round(fc.left * 60) + ' мин'}</b>.` : 'Прогноз появится после получаса работы от батареи.'}</p>${batterySpark()}`);
+	g.appendChild(hc);
 	const tc = card(`<h3>Таймеры сна</h3>`);
 	tc.appendChild(row('Переход в сон', 'Через сколько минут бездействия погаснет подсветка и снизится опрос', range({ min: 0.5, max: 30, step: 0.5, value: s.light.sleepTime, fmt: fmtMin, onChange: (v) => dev.setSleep(v) })));
 	tc.appendChild(row('Глубокий сон', 'Через сколько минут мышь почти полностью отключится', range({ min: 1, max: 60, step: 1, value: s.light.deepSleepTime, fmt: (v) => `${v} мин`, onChange: (v) => dev.setDeepSleep(v) })));
 	$$('.card-row > .range-row', tc).forEach((r) => (r.style.flex = '0 0 52%'));
 	g.appendChild(tc);
+	const nc = card(`<h3>Уведомления</h3>`);
+	nc.appendChild(row('Предупреждать о низком заряде', 'Уведомление Windows при 20%, 10% и 5%', toggle(store.get('battNotify', true), (v) => store.set('battNotify', v))));
+	g.appendChild(nc);
 	animateRings(el);
 };
 
@@ -652,6 +699,7 @@ RENDER.settings = async (el) => {
 	const app = card(`<h3>Программа</h3>`);
 	const auto = await invoke('autostart_get').catch(() => false);
 	app.appendChild(row('Запускать вместе с Windows', 'Программа стартует свёрнутой в трей и показывает заряд', toggle(!!auto, async (v) => { try { await invoke('autostart_set', { enabled: v }); } catch { toast('Не удалось изменить автозапуск', true); } })));
+	app.appendChild(row('Показывать DPI на экране', 'Стеклянная плашка поверх игр при смене DPI или профиля кнопкой мыши', toggle(store.get('osd', true), (v) => store.set('osd', v))));
 	app.appendChild(row('Сворачивать в трей при закрытии', 'Крестик скрывает окно. Полностью закрыть можно из меню в трее.', toggle(store.get('closeToTray', true), (v) => { store.set('closeToTray', v); invoke('set_close_to_tray', { enabled: v }); })));
 	g.appendChild(app);
 
@@ -675,7 +723,28 @@ RENDER.settings = async (el) => {
 		const rb = h(`<button class="btn danger sm">Сбросить профиль ${dev.state.profile}</button>`);
 		rb.onclick = async () => { if (await confirmSheet(`Сбросить профиль ${dev.state.profile}?`, 'DPI, частота опроса, кнопки и подсветка этого профиля вернутся к заводским значениям.', 'Сбросить', true)) { await dev.resetProfile(); toast('Профиль сброшен'); } };
 		pc.appendChild(row('Заводские настройки', 'Только для текущего профиля', rb));
+		const io = h('<div style="display:flex;gap:8px"></div>');
+		const exp = h(`<button class="btn ghost sm">${ICON.down}Экспорт</button>`); const imp = h(`<button class="btn ghost sm">Импорт…</button>`);
+		exp.onclick = async () => {
+			const data = JSON.stringify(dev.exportProfile(), null, 2);
+			if (!isTauri) return toast('Экспорт доступен в установленной программе', true);
+			try { if (await invoke('export_file', { name: `X11-профиль-${dev.state.profile}.json`, content: data })) toast('Профиль сохранён в файл'); } catch (e) { toast('Не удалось сохранить: ' + e, true); }
+		};
+		imp.onclick = async () => {
+			try {
+				const txt = await invoke('import_file'); if (!txt) return;
+				await dev.importProfile(JSON.parse(txt)); toast(`Профиль загружен в слот ${dev.state.profile}`); rerender();
+			} catch (e) { toast('Не удалось загрузить: ' + (e?.message ?? e), true); }
+		};
+		io.append(exp, imp);
+		pc.appendChild(row('Файл профиля', 'Сохранить текущий профиль в файл или загрузить из файла', io));
+		const dg = card(`<h3>Диагностика</h3>`);
+		const vb = h(`<button class="btn ghost sm">Прочитать</button>`); const vo = h(`<span class="hint num" style="margin:0"></span>`);
+		vb.onclick = async () => { vo.textContent = '…'; try { vo.textContent = await dev.readVersionRaw(); } catch (e) { vo.textContent = 'нет ответа'; } };
+		const vw = h('<div style="display:flex;gap:12px;align-items:center"></div>'); vw.append(vo, vb);
+		dg.appendChild(row('Версия прошивки (сырые байты)', 'Отчёт 0x0B, формат ещё не расшифрован. Только чтение, мыши это не вредит.', vw));
 		g.appendChild(pc);
+		g.appendChild(dg);
 	}
 
 	const ab = card(`<div class="about"><img src="assets/logo.png" alt=""><div><div class="t">AttackShark Control</div><div class="hint">Конфигуратор для Attack Shark X11. Позже здесь появится клавиатура X68HE.</div></div></div>
@@ -703,6 +772,204 @@ async function checkUpdates(manual = false) {
 	} catch { if (manual) toast('Не удалось проверить обновления', true); }
 }
 
+
+/* ============================== GAMES (auto profiles) ============================== */
+const OWN_EXE = /attackshark[-_ ]?control/i;
+const rules = () => store.get('rules', { enabled: false, fallback: 0, list: [] });
+let recentApps = store.get('recentApps', []);
+let currentApp = '';
+RENDER.games = (el) => {
+	const R = rules();
+	const save = () => store.set('rules', R);
+	el.innerHTML = `<div class="page-head"><div><h1>Игры</h1><p>Автоматически включайте нужный профиль, когда запускается игра или программа. Работает, пока AttackShark Control открыт или свёрнут в трей.</p></div></div><div class="stagger grid"></div>`;
+	const g = $('.grid', el);
+	const top = card(`<h3>Автопрофили</h3>`);
+	top.appendChild(row('Переключать профиль по активному окну', currentApp ? `Сейчас активно: <b class="num">${esc(currentApp)}</b>` : 'Окно отслеживается в фоне', toggle(R.enabled, (v) => { R.enabled = v; save(); applyRules(true); })));
+	top.appendChild(row('Профиль для остальных программ', 'Включается, когда активно окно без правила', seg([{ v: 0, label: 'Не менять' }, ...[1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) }))], R.fallback, (v) => { R.fallback = v; save(); })));
+	g.appendChild(top);
+
+	const list = card(`<h3>Правила</h3><p class="sub">Программа: профиль мыши. Названия берутся из недавно активных окон, или впишите имя .exe вручную.</p><div class="rules grid" style="gap:8px"></div>`);
+	const box = $('.rules', list);
+	const draw = () => {
+		box.innerHTML = '';
+		if (!R.list.length) box.appendChild(h('<div class="empty">Правил пока нет</div>'));
+		R.list.forEach((r, i) => {
+			const rowEl = h(`<div class="btn-row" style="grid-template-columns:30px 1fr auto 34px;cursor:default"><span class="no">${i + 1}</span><span class="num">${esc(r.exe)}</span><span></span><button class="icon-btn">${ICON.trash}</button></div>`);
+			rowEl.children[2].appendChild(seg([1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) })), r.profile, (v) => { r.profile = v; save(); applyRules(true); }, 'accent'));
+			rowEl.lastElementChild.onclick = () => { R.list.splice(i, 1); save(); draw(); };
+			box.appendChild(rowEl);
+		});
+	};
+	draw();
+	const add = h(`<div class="card-row"><div style="display:flex;gap:10px;flex:1"><input class="textbox" list="recentApps" placeholder="game.exe" style="flex:1"><datalist id="recentApps">${recentApps.map((a) => `<option value="${esc(a)}">`).join('')}</datalist></div></div>`);
+	const addBtn = h(`<button class="btn primary sm">${ICON.plus}Добавить</button>`);
+	addBtn.onclick = () => {
+		const v = $('input', add).value.trim(); if (!v) return;
+		const exe = /\.exe$/i.test(v) ? v : v + '.exe';
+		if (R.list.some((r) => r.exe.toLowerCase() === exe.toLowerCase())) return toast('Такое правило уже есть', true);
+		R.list.push({ exe, profile: dev.state.profile || 1 }); save(); $('input', add).value = ''; draw();
+	};
+	add.appendChild(addBtn); list.appendChild(add);
+	if (recentApps.length) {
+		const chips = h('<div class="chips" style="margin-top:12px"></div>');
+		recentApps.slice(0, 10).forEach((a) => { const c = h(`<button class="chip">${esc(a)}</button>`); c.onclick = () => { $('input', add).value = a; }; chips.appendChild(c); });
+		list.appendChild(chips);
+	}
+	g.appendChild(list);
+};
+
+async function applyRules(force = false) {
+	const R = rules();
+	if (!R.enabled || !dev.state.connected || dev.state.demo || !currentApp) return;
+	const rule = R.list.find((r) => r.exe.toLowerCase() === currentApp.toLowerCase());
+	const target = rule ? rule.profile : R.fallback;
+	if (!target || target === dev.state.profile) return;
+	try {
+		await dev.switchProfile(target);
+		showOsd({ kind: 'profile', profile: target, text: rule ? currentApp.replace(/\.exe$/i, '') : 'Профиль по умолчанию', color: stageColor(dev.state.dpi?.getCurrentStage() ?? 1) });
+	} catch { if (force) toast('Не удалось переключить профиль', true); }
+}
+
+if (isTauri) {
+	T.event.listen('foreground-app', (e) => {
+		const exe = String(e.payload);
+		if (OWN_EXE.test(exe)) return;
+		currentApp = exe;
+		if (!/^(explorer|SearchHost|ShellExperienceHost|StartMenuExperienceHost|LockApp)\.exe$/i.test(exe)) {
+			recentApps = [exe, ...recentApps.filter((a) => a !== exe)].slice(0, 20); store.set('recentApps', recentApps);
+		}
+		applyRules();
+	});
+}
+
+/* ============================== OSD ============================== */
+function showOsd(payload) {
+	if (!store.get('osd', true)) return;
+	invoke('osd_show', { payload });
+}
+
+/* ============================== LAB ============================== */
+RENDER.lab = (el) => {
+	el.innerHTML = `<div class="page-head"><div><h1>Лаборатория</h1><p>Проверьте мышь: реальную частоту опроса, точность DPI, дребезг кнопок и скорость кликов.</p></div></div>
+	<div class="stagger grid g2">
+		<div class="glass lit card" id="labRate"><h3>Частота опроса</h3><p class="sub">Нажмите «Старт» и быстро водите мышью кругами. Esc для выхода.</p>
+			<div class="lab-big num" id="rateNow">—</div><div class="hint" id="rateMax">Максимум: —</div>
+			<div style="margin-top:14px"><button class="btn primary sm" id="rateBtn">Старт</button></div></div>
+		<div class="glass lit card" id="labDpi"><h3>Проверка DPI</h3><p class="sub">Положите линейку, нажмите «Старт» и проведите мышь ровно на выбранное расстояние вправо, затем кликните.</p>
+			<div id="dpiDist"></div><div class="lab-big num" id="dpiNow" style="margin-top:10px">—</div><div class="hint" id="dpiCmp">Текущая ступень: —</div>
+			<div style="margin-top:14px"><button class="btn primary sm" id="dpiBtn">Старт</button></div></div>
+		<div class="glass lit card"><h3>Дребезг кнопок</h3><p class="sub">Кликайте в поле ниже любыми кнопками. Слишком быстрые повторные нажатия (меньше 60 мс) похожи на изношенный свитч.</p>
+			<div class="clickpad" id="chatterPad">Кликайте здесь</div><div class="hint" id="chatterOut" style="margin-top:10px">Нажатий: 0</div></div>
+		<div class="glass lit card"><h3>Скорость кликов</h3><p class="sub">Кликайте левой кнопкой 10 секунд.</p>
+			<div class="clickpad" id="cpsPad">Начать</div><div class="lab-big num" id="cpsOut" style="margin-top:10px">— <small>CPS</small></div></div>
+	</div>
+	<div class="note" style="margin-top:14px"><span>ℹ️</span><span>Частота и DPI меряются по «сырым» данным мыши через захват указателя. Если Windows не отдаёт сырые данные, на результат влияет скорость указателя в настройках Windows (нейтральная: 10 из 20, без «Повышенной точности»).</span></div>`;
+
+	const cur = ready() ? dev.state.dpi.getDpiValue(dev.state.dpi.getCurrentStage()) : null;
+	$('#dpiCmp', el).textContent = cur ? `Текущая ступень: ${fmtNum(cur)} DPI` : 'Мышь не подключена: сравнить не с чем';
+	let distCm = 10;
+	$('#dpiDist', el).appendChild(seg([5, 10, 20].map((v) => ({ v, label: `${v} см` })), distCm, (v) => (distCm = v)));
+
+	const lock = async (target) => { try { await target.requestPointerLock({ unadjustedMovement: true }); return 'raw'; } catch { try { await target.requestPointerLock(); return 'os'; } catch { return null; } } };
+
+	// polling rate
+	let rateRun = null;
+	$('#rateBtn', el).onclick = async () => {
+		const box = $('#labRate', el); if (rateRun) return;
+		const mode = await lock(box); if (!mode) return toast('Не удалось захватить указатель', true);
+		let n = 0; let max = 0; let t0 = performance.now();
+		const evName = 'onpointerrawupdate' in window ? 'pointerrawupdate' : 'pointermove';
+		const onMove = (e) => { if (e.movementX || e.movementY) n++; };
+		const tick = setInterval(() => {
+			const now = performance.now(); const hz = Math.round((n * 1000) / (now - t0)); n = 0; t0 = now;
+			if (hz > 0) { max = Math.max(max, hz); $('#rateNow', el).innerHTML = `${hz} <small>Гц</small>`; $('#rateMax', el).textContent = `Максимум: ${max} Гц · установлено ${dev.state.rate ?? '—'} Гц`; }
+		}, 500);
+		document.addEventListener(evName, onMove);
+		rateRun = () => { clearInterval(tick); document.removeEventListener(evName, onMove); rateRun = null; };
+		const unlock = () => { if (!document.pointerLockElement) { rateRun?.(); document.removeEventListener('pointerlockchange', unlock); } };
+		document.addEventListener('pointerlockchange', unlock);
+	};
+
+	// DPI check
+	$('#dpiBtn', el).onclick = async () => {
+		const box = $('#labDpi', el);
+		const mode = await lock(box); if (!mode) return toast('Не удалось захватить указатель', true);
+		let sum = 0; $('#dpiNow', el).innerHTML = `0 <small>отсчётов</small>`;
+		const onMove = (e) => { sum += e.movementX; $('#dpiNow', el).innerHTML = `${Math.abs(sum)} <small>отсчётов</small>`; };
+		const done = () => {
+			document.removeEventListener('pointermove', onMove); document.removeEventListener('mousedown', done, true); document.exitPointerLock();
+			const dpi = Math.round(Math.abs(sum) / (distCm / 2.54));
+			$('#dpiNow', el).innerHTML = `${fmtNum(dpi)} <small>DPI</small>`;
+			if (cur) { const dev_ = ((dpi - cur) / cur) * 100; $('#dpiCmp', el).textContent = `Ступень ${fmtNum(cur)} DPI · отклонение ${dev_ > 0 ? '+' : ''}${dev_.toFixed(1)}%${mode === 'os' ? ' (без сырых данных)' : ''}`; }
+		};
+		document.addEventListener('pointermove', onMove);
+		setTimeout(() => document.addEventListener('mousedown', done, true), 50);
+	};
+
+	// chatter
+	const pad = $('#chatterPad', el); const last = {}; let total = 0; const bad = {};
+	const names = { 0: 'Левая', 1: 'Колесо', 2: 'Правая', 3: 'Назад', 4: 'Вперёд' };
+	pad.addEventListener('contextmenu', (e) => e.preventDefault());
+	pad.addEventListener('mousedown', (e) => {
+		e.preventDefault(); total++; const now = performance.now();
+		if (last[e.button] && now - last[e.button] < 60) { bad[e.button] = (bad[e.button] ?? 0) + 1; pad.classList.remove('flash'); void pad.offsetWidth; pad.classList.add('flash'); }
+		last[e.button] = now;
+		const b = Object.entries(bad).map(([k, v]) => `${names[k] ?? k}: ${v}`).join(', ');
+		$('#chatterOut', el).innerHTML = `Нажатий: ${total} · ${b ? `<b style="color:#ff8a95">подозрительных: ${b}</b>` : 'дребезга нет ✓'}`;
+	});
+
+	// CPS
+	const cps = $('#cpsPad', el); let clicks = 0; let running = false;
+	cps.addEventListener('mousedown', (e) => {
+		if (e.button !== 0) return;
+		if (!running) {
+			running = true; clicks = 0; const t0 = performance.now();
+			const iv = setInterval(() => {
+				const t = (performance.now() - t0) / 1000; cps.textContent = `${Math.max(0, 10 - t).toFixed(1)} с`;
+				$('#cpsOut', el).innerHTML = `${(clicks / Math.max(t, 0.5)).toFixed(1)} <small>CPS</small>`;
+				if (t >= 10) { clearInterval(iv); running = false; cps.textContent = 'Ещё раз'; $('#cpsOut', el).innerHTML = `${(clicks / 10).toFixed(1)} <small>CPS · ${clicks} кликов</small>`; }
+			}, 50);
+		}
+		clicks++;
+	});
+};
+
+/* ============================== battery ============================== */
+function recordBattery(b) {
+	const hist = store.get('battHist', []);
+	const lastE = hist[hist.length - 1];
+	if (!lastE || lastE.p !== b.percent || lastE.s !== b.status) { hist.push({ t: Date.now(), p: b.percent, s: b.status }); store.set('battHist', hist.slice(-600)); }
+	// low battery notifications, once per discharge
+	const n = store.get('battNotified', 100);
+	if (b.status === 1 && store.get('battNotify', true)) {
+		for (const th of [20, 10, 5]) if (b.percent <= th && n > th) {
+			invoke('notify', { title: `Мышь X11: осталось ${b.percent}%`, body: th <= 5 ? 'Пора на зарядку, мышь скоро выключится.' : 'Поставьте мышь на док-станцию, когда будет удобно.' });
+			store.set('battNotified', th); break;
+		}
+	} else if (b.status !== 1) store.set('battNotified', 100);
+}
+function batteryForecast() {
+	const hist = store.get('battHist', []); if (hist.length < 2) return null;
+	// last continuous discharge segment
+	let i = hist.length - 1; if (hist[i].s !== 1) return null;
+	while (i > 0 && hist[i - 1].s === 1 && hist[i - 1].p >= hist[i].p && hist[i].t - hist[i - 1].t < 6 * 3600e3) i--;
+	const a = hist[i]; const b = hist[hist.length - 1];
+	const hours = (b.t - a.t) / 3600e3; const drop = a.p - b.p;
+	if (hours < 0.5 || drop < 3) return null;
+	return { left: b.p / (drop / hours), rate: drop / hours };
+}
+function batterySpark() {
+	const hist = store.get('battHist', []).filter((x) => x.t > Date.now() - 48 * 3600e3);
+	if (hist.length < 2) return '<div class="hint">График появится, когда накопятся данные о заряде.</div>';
+	const t0 = hist[0].t; const t1 = Date.now(); const W = 520; const H = 90;
+	const pts = hist.map((x) => `${(((x.t - t0) / (t1 - t0)) * W).toFixed(1)},${(H - (x.p / 100) * H).toFixed(1)}`);
+	pts.push(`${W},${(H - (hist[hist.length - 1].p / 100) * H).toFixed(1)}`);
+	return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:90px;overflow:visible">
+		<polyline points="0,${H} ${pts.join(' ')} ${W},${H}" fill="url(#battFill)" stroke="none"/>
+		<polyline points="${pts.join(' ')}" fill="none" stroke="#3dffa8" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+		<div class="hint" style="display:flex;justify-content:space-between"><span>48 ч назад</span><span>сейчас</span></div>`;
+}
+
 /* ============================== device events ============================== */
 const sync = { pending: 0, err: false };
 function updateSync() {
@@ -714,9 +981,21 @@ dev.addEventListener('pending', (e) => { sync.pending = e.detail; updateSync(); 
 dev.addEventListener('busy', updateSync);
 dev.addEventListener('saved', () => { sync.err = false; updateSync(); });
 dev.addEventListener('failed', (e) => { sync.err = true; updateSync(); toast(`Не удалось сохранить: ${e.detail.error?.message ?? 'мышь не ответила'}`, true); });
+dev.addEventListener('dpi-cycle', (e) => {
+	const d = e.detail; accentFromState();
+	showOsd({ kind: 'dpi', dpi: d.dpi, stage: d.stage, count: d.count, color: d.color });
+	if (page === 'home' || page === 'dpi') rerender();
+});
+dev.addEventListener('profile-osd', (e) => showOsd({ kind: 'profile', profile: e.detail.profile, text: 'Переключено кнопкой мыши' }));
+dev.addEventListener('launch', (e) => {
+	if (!e.detail.pressed) return;
+	const t = launchMap()[`${dev.state.profile}:${e.detail.slot}`];
+	if (t) invoke('launch', { target: t }).catch((er) => toast('Не удалось запустить: ' + er, true));
+});
 dev.addEventListener('battery', () => {
 	updatePill();
 	const b = dev.state.battery;
+	if (!dev.state.demo) recordBattery(b);
 	invoke('set_tray_tooltip', { text: `AttackShark Control\nX11: ${b.percent}%${b.status === 3 ? ' (заряжается)' : ''}` });
 	if (page === 'home' || page === 'power') rerender();
 });

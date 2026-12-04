@@ -1,0 +1,22 @@
+@font-face { font-family: 'Inter'; src: url('assets/fonts/Inter-SemiBold.woff') format('woff'); font-weight: 600; }
+@font-face { font-family: 'Inter Display'; src: url('assets/fonts/InterDisplay-Bold.woff') format('woff'); font-weight: 700; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+body { display: grid; place-items: center; font: 600 13px 'Inter', 'Segoe UI', sans-serif; color: #fff; }
+#osd { opacity: 0; }
+.pill {
+	display: flex; align-items: center; gap: 16px; padding: 14px 22px 14px 16px; border-radius: 26px; min-width: 220px;
+	background: linear-gradient(150deg, rgba(40, 42, 66, 0.82), rgba(16, 17, 30, 0.78));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 40px -8px var(--c);
+	backdrop-filter: blur(24px) saturate(180%);
+}
+.orb { width: 44px; height: 44px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff 0, var(--c) 45%, rgba(0,0,0,.2) 100%); box-shadow: 0 0 22px var(--c); }
+.big { font: 700 30px/1 'Inter Display', 'Inter', sans-serif; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.big small { font-size: 15px; opacity: 0.7; margin-left: 4px; }
+.dots { display: flex; gap: 5px; margin-top: 7px; }
+.dots i { width: 16px; height: 5px; border-radius: 9px; background: rgba(255, 255, 255, 0.2); }
+.dots i.on { width: 26px; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.sub { opacity: 0.65; font-size: 12px; margin-top: 5px; }
+.show { animation: in 0.55s cubic-bezier(.2, 1.4, .4, 1) both; }
+.hide { animation: out 0.3s ease-in both; }
+@keyframes in { from { opacity: 0; transform: translateY(18px) scale(0.85); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes out { from { opacity: 1; } to { opacity: 0; transform: translateY(10px) scale(0.95); filter: blur(4px); } }

@@ -118,7 +118,7 @@ svg { display: block; }
 .sidebar { display: flex; flex-direction: column; padding: 12px; min-height: 0; }
 .nav { position: relative; display: flex; flex-direction: column; gap: 2px; }
 .nav-item {
-	position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 14px; border-radius: 14px;
+	position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 14px; border-radius: 14px;
 	color: var(--text-2); font-weight: 500; transition: color 0.25s, transform 0.4s var(--spring);
 }
 .nav-item svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.5s var(--spring-bouncy); }
@@ -129,7 +129,7 @@ svg { display: block; }
 .nav-item.active svg { transform: scale(1.1); }
 .nav-item .badge { position: absolute; right: 14px; width: 8px; height: 8px; border-radius: 50%; background: #3dffa8; box-shadow: 0 0 10px #3dffa8; }
 .nav-indicator {
-	position: absolute; left: 0; right: 0; top: 0; height: 42px; z-index: 1; border-radius: 14px;
+	position: absolute; left: 0; right: 0; top: 0; height: 40px; z-index: 1; border-radius: 14px;
 	background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.5), rgba(var(--accent-rgb), 0.16));
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px -6px rgba(var(--accent-rgb), 0.65);
 	transition: transform 0.6s var(--spring), background 0.8s;
@@ -414,3 +414,10 @@ select.textbox option { background: #1b1d2e; }
 	*, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
 }
 .seg.tall button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.lab-big { font: 700 40px/1.1 'Inter Display', 'Inter'; letter-spacing: -0.02em; margin-top: 6px; }
+.lab-big small { font-size: 16px; color: var(--text-2); font-weight: 600; }
+.clickpad { height: 120px; border-radius: 16px; display: grid; place-items: center; color: var(--text-2); cursor: pointer; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); transition: transform 0.3s var(--spring), background 0.2s; }
+.clickpad:active { transform: scale(0.98); background: rgba(var(--accent-rgb), 0.18); }
+.clickpad.flash { animation: flash 0.5s; }
+@keyframes flash { 0% { box-shadow: inset 0 0 0 2px #ff5d6c, 0 0 30px -6px #ff5d6c; } }
+.tag-exp { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(255, 209, 102, 0.18); color: #ffd166; box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.35); }
