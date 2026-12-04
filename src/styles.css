@@ -421,3 +421,32 @@ select.textbox option { background: #1b1d2e; }
 .clickpad.flash { animation: flash 0.5s; }
 @keyframes flash { 0% { box-shadow: inset 0 0 0 2px #ff5d6c, 0 0 30px -6px #ff5d6c; } }
 .tag-exp { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(255, 209, 102, 0.18); color: #ffd166; box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.35); }
+
+/* ---------- device switcher ---------- */
+.dev-switch { margin-bottom: 12px; }
+.dev-seg button { height: 36px; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.dev-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
+.dev-dot.on { background: #3dffa8; box-shadow: 0 0 8px #3dffa8; }
+
+/* ---------- keyboard board ---------- */
+.kbd-board { --u: calc((100% - 2px) / var(--cols)); position: relative; width: 100%; aspect-ratio: calc(var(--cols) * 1) / calc(var(--rows) * 1); container-type: inline-size; }
+.kcap {
+	--d: 0; position: absolute; left: calc(var(--x) / var(--cols) * 100%); top: calc(var(--y) / var(--rows) * 100%);
+	width: calc(var(--w) / var(--cols) * 100% - 0.55cqw); height: calc(100% / var(--rows) - 0.55cqw);
+	border-radius: 1cqw; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+	background: linear-gradient(170deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 3px 0 rgba(0, 0, 0, 0.35);
+	transform: translateY(calc(var(--d) * 3px)); transition: background 0.25s, box-shadow 0.25s, transform 0.08s linear;
+	font-size: clamp(9px, 1.25cqw, 14px); color: var(--text);
+}
+.kcap:hover { background: linear-gradient(170deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08)); }
+.kcap .kl { position: relative; z-index: 2; font-weight: 600; white-space: nowrap; }
+.kcap .ks { position: relative; z-index: 2; font-size: 0.78em; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.kcap .kfill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--d) * 100%); background: linear-gradient(0deg, rgba(var(--accent-rgb), 0.95), rgba(var(--accent-rgb), 0.35)); z-index: 1; transition: height 0.05s linear; }
+.kcap.down { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 18px -2px rgba(var(--accent-rgb), 0.9), 0 1px 0 rgba(0, 0, 0, 0.35); }
+.kcap.sel { background: linear-gradient(170deg, rgba(var(--accent-rgb), 0.6), rgba(var(--accent-rgb), 0.25)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1.5px rgba(255, 255, 255, 0.7), 0 3px 0 rgba(0, 0, 0, 0.35); }
+.kbd-board.big .kcap { font-size: clamp(10px, 1.4cqw, 16px); }
+.kbmodes { grid-template-columns: repeat(5, 1fr); }
+.kbmodes .mode { height: 80px; }
+.pv-fx { background: radial-gradient(circle at 20% 80%, var(--lc), transparent 55%), radial-gradient(circle at 85% 20%, var(--lc), transparent 45%); opacity: 0.7; animation: breath 3.4s ease-in-out infinite; }
+.radar-mouse.kbd-ico { width: 62px; height: 40px; stroke-linecap: round; }

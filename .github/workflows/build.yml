@@ -51,7 +51,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'AttackShark Control v__VERSION__'
-          releaseBody: 'Скачайте файл *-setup.exe ниже и запустите его. Когда выйдет новая версия, программа сообщит об этом в Настройках.'
+          releaseBody: 'Скачайте файл *-setup.exe ниже и запустите его. Поддерживаются мышь Attack Shark X11 и клавиатура X68HE. Когда выйдет новая версия, программа сообщит об этом в Настройках.'
           releaseDraft: false
           prerelease: false
 

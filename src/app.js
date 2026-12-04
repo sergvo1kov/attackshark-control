@@ -3,6 +3,7 @@ import {
 	SharkDevice, X11_BUTTONS, FirmwareAction as FA, MacroType, DPIChangeIndication, MOUSE_CODES, MOUSE_CODE_NAMES,
 } from './lib/device.js';
 import { codeToUsage, usageLabel, modsFromEvent, comboLabel, isModifierCode } from './lib/keys.js';
+import { initKeyboard, kb } from './kb-ui.js';
 
 const T = globalThis.__TAURI__;
 const isTauri = !!T?.core;
@@ -176,9 +177,12 @@ const accentFromState = () => { const d = dev.state.dpi; if (d) setAccent(stageC
 
 /* ============================== navigation ============================== */
 let page = 'home';
+let device = store.get('device', 'mouse');
 const RENDER = {};
+let kbApi = null;
 function go(p, force = false) {
 	if (p === page && !force) return;
+	kbApi?.onPageLeave?.(page, p);
 	const prev = $(`#page-${page}`); const next = $(`#page-${p}`);
 	$$('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === p));
 	moveIndicator();
@@ -188,11 +192,35 @@ function go(p, force = false) {
 	setTimeout(() => { next.hidden = false; next.scrollTop = 0; next.classList.remove('enter'); void next.offsetWidth; next.classList.add('enter'); }, prev && prev !== next ? 140 : 0);
 }
 function moveIndicator() {
-	const a = $('.nav-item.active'); if (!a) return;
+	const a = $('.nav-item.active'); if (!a) { $('#navIndicator').style.opacity = 0; return; }
+	$('#navIndicator').style.opacity = 1;
 	$('#navIndicator').style.transform = `translateY(${a.offsetTop}px)`;
 }
 $$('.nav-item').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
-const rerender = () => { const el = $(`#page-${page}`); RENDER[page]?.(el); };
+const DEV_HOME = { mouse: 'home', kb: 'kb-home' };
+function setDevice(d, navigate = true) {
+	device = d; store.set('device', d);
+	$$('.nav-item').forEach((b) => (b.hidden = !(b.dataset.dev === 'both' || b.dataset.dev === d)));
+	renderSwitch(); renderProfiles(); updateOffline(); updateSync();
+	if (d === 'kb') setAccent(kb.state.led && !kb.state.led.dazzle ? kb.state.led.rgb : { r: 124, g: 92, b: 255 }); else accentFromState();
+	if (navigate) go(DEV_HOME[d], true); else requestAnimationFrame(moveIndicator);
+}
+function renderSwitch() {
+	const box = $('#devSwitch'); box.innerHTML = '';
+	const item = (id, label, on) => `${label}<span class="dev-dot ${on ? 'on' : ''}"></span>`;
+	box.appendChild(seg([{ v: 'mouse', label: item('mouse', 'Мышь', dev.state.connected) }, { v: 'kb', label: item('kb', 'Клавиатура', kb.state.connected) }], device, (v) => setDevice(v), 'full dev-seg'));
+}
+const rerender = () => { const el = $(`#page-${page}`); RENDER[page]?.(el); updateOffline(); };
+function updateOffline() {
+	const shared = page === 'games' || page === 'settings';
+	const conn = device === 'kb' ? kb.state.connected : dev.state.connected;
+	$('#offline').hidden = conn || shared;
+	$('#offlineText').textContent = device === 'kb' ? 'Подключите Attack Shark X68HE кабелем USB.' : 'Подключите Attack Shark X11 кабелем или вставьте 2.4G-ресивер и включите мышь.';
+	if (!conn) $('#offlineTitle').textContent = device === 'kb' ? 'Ищем клавиатуру…' : 'Ищем мышь…';
+	$('.radar-mouse').outerHTML = device === 'kb'
+		? '<svg viewBox="0 0 90 56" class="radar-mouse kbd-ico"><rect x="3" y="3" width="84" height="50" rx="9"/><path d="M17 20h.01M29 20h.01M41 20h.01M53 20h.01M65 20h.01M73 20h.01M23 32h.01M35 32h.01M47 32h.01M59 32h.01M68 32h.01M27 42h36"/></svg>'
+		: '<svg viewBox="0 0 60 90" class="radar-mouse"><rect x="4" y="4" width="52" height="82" rx="26" /><path d="M30 4v26M4 32h52" /></svg>';
+}
 
 /* ============================== title bar ============================== */
 if (isTauri) {
@@ -206,9 +234,13 @@ if (isTauri) {
 }
 
 function updatePill() {
-	const s = dev.state; const pill = $('#devicePill');
-	pill.classList.toggle('on', s.connected && !s.demo); pill.classList.toggle('demo', s.demo);
-	$('#pillText').textContent = s.connected ? `${s.demo ? 'Демо · ' : ''}Attack Shark X11 · ${s.mode === 'wired' ? 'кабель' : '2.4G'}` : 'Мышь не подключена';
+	const s = dev.state; const pill = $('#devicePill'); const k = kb.state;
+	const any = s.connected || k.connected; const demo = (s.connected && s.demo) || (k.connected && k.demo);
+	pill.classList.toggle('on', any && !demo); pill.classList.toggle('demo', demo);
+	const parts = [];
+	if (s.connected) parts.push(`X11 · ${s.mode === 'wired' ? 'кабель' : '2.4G'}`);
+	if (k.connected) parts.push('X68HE');
+	$('#pillText').textContent = any ? `${demo ? 'Демо · ' : ''}${parts.join('  ·  ')}` : 'Устройства не подключены';
 	const b = $('#pillBatt');
 	if (s.connected && s.battery) {
 		b.hidden = false;
@@ -219,6 +251,16 @@ function updatePill() {
 /* ============================== profiles ============================== */
 function renderProfiles() {
 	const box = $('#profiles'); box.innerHTML = '';
+	if (device === 'kb') {
+		box.style.gridTemplateColumns = 'repeat(4, 1fr)';
+		for (let p = 0; p < 4; p++) {
+			const b = h(`<button class="profile-chip ${kb.state.profile === p ? 'active' : ''}" ${!kb.state.connected ? 'disabled' : ''}>${p + 1}</button>`);
+			b.onclick = async () => { if (kb.state.profile === p) return; try { await kb.setProfile(p); renderProfiles(); toast(`Профиль клавиатуры ${p + 1}`); } catch { toast('Не удалось переключить профиль', true); } };
+			box.appendChild(b);
+		}
+		return;
+	}
+	box.style.gridTemplateColumns = '';
 	for (let p = 1; p <= 5; p++) {
 		const b = h(`<button class="profile-chip ${dev.state.profile === p ? 'active' : ''}" ${!dev.state.connected ? 'disabled' : ''} title="Профиль ${p}">${p}</button>`);
 		b.onclick = async () => {
@@ -747,7 +789,7 @@ RENDER.settings = async (el) => {
 		g.appendChild(dg);
 	}
 
-	const ab = card(`<div class="about"><img src="assets/logo.png" alt=""><div><div class="t">AttackShark Control</div><div class="hint">Конфигуратор для Attack Shark X11. Позже здесь появится клавиатура X68HE.</div></div></div>
+	const ab = card(`<div class="about"><img src="assets/logo.png" alt=""><div><div class="t">AttackShark Control</div><div class="hint">Конфигуратор для мыши Attack Shark X11 и клавиатуры X68HE.</div></div></div>
 		<div class="hint" style="margin-top:16px;line-height:1.7">Протокол мыши основан на проекте <span class="link" data-url="https://github.com/HarukaYamamoto0/attack-shark-x11-driver">attack-shark-x11-driver</span> (MIT). Шрифт Inter (SIL OFL 1.1).<br>Исходный код: <span class="link" data-url="https://github.com/${REPO}">github.com/${REPO}</span></div>`);
 	$$('.link', ab).forEach((l) => (l.onclick = () => invoke('open_url', { url: l.dataset.url })));
 	g.appendChild(ab);
@@ -788,14 +830,18 @@ RENDER.games = (el) => {
 	top.appendChild(row('Профиль для остальных программ', 'Включается, когда активно окно без правила', seg([{ v: 0, label: 'Не менять' }, ...[1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) }))], R.fallback, (v) => { R.fallback = v; save(); })));
 	g.appendChild(top);
 
-	const list = card(`<h3>Правила</h3><p class="sub">Программа: профиль мыши. Названия берутся из недавно активных окон, или впишите имя .exe вручную.</p><div class="rules grid" style="gap:8px"></div>`);
+	const list = card(`<h3>Правила</h3><p class="sub">Программа: профиль мыши и клавиатуры. Названия берутся из недавно активных окон, или впишите имя .exe вручную.</p><div class="rules grid" style="gap:8px"></div>`);
 	const box = $('.rules', list);
 	const draw = () => {
 		box.innerHTML = '';
 		if (!R.list.length) box.appendChild(h('<div class="empty">Правил пока нет</div>'));
 		R.list.forEach((r, i) => {
 			const rowEl = h(`<div class="btn-row" style="grid-template-columns:30px 1fr auto 34px;cursor:default"><span class="no">${i + 1}</span><span class="num">${esc(r.exe)}</span><span></span><button class="icon-btn">${ICON.trash}</button></div>`);
-			rowEl.children[2].appendChild(seg([1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) })), r.profile, (v) => { r.profile = v; save(); applyRules(true); }, 'accent'));
+			const ctl = h('<div style="display:flex;gap:10px;align-items:center"><span class="hint" style="margin:0">Мышь</span></div>');
+			ctl.appendChild(seg([1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) })), r.profile, (v) => { r.profile = v; save(); applyRules(true); }, 'accent'));
+			ctl.appendChild(h('<span class="hint" style="margin:0 0 0 6px">Клава</span>'));
+			ctl.appendChild(seg([{ v: -1, label: '—' }, ...[0, 1, 2, 3].map((v) => ({ v, label: String(v + 1) }))], r.kbProfile ?? -1, (v) => { r.kbProfile = v; save(); applyRules(true); }));
+			rowEl.children[2].appendChild(ctl);
 			rowEl.lastElementChild.onclick = () => { R.list.splice(i, 1); save(); draw(); };
 			box.appendChild(rowEl);
 		});
@@ -807,7 +853,7 @@ RENDER.games = (el) => {
 		const v = $('input', add).value.trim(); if (!v) return;
 		const exe = /\.exe$/i.test(v) ? v : v + '.exe';
 		if (R.list.some((r) => r.exe.toLowerCase() === exe.toLowerCase())) return toast('Такое правило уже есть', true);
-		R.list.push({ exe, profile: dev.state.profile || 1 }); save(); $('input', add).value = ''; draw();
+		R.list.push({ exe, profile: dev.state.profile || 1, kbProfile: -1 }); save(); $('input', add).value = ''; draw();
 	};
 	add.appendChild(addBtn); list.appendChild(add);
 	if (recentApps.length) {
@@ -820,8 +866,10 @@ RENDER.games = (el) => {
 
 async function applyRules(force = false) {
 	const R = rules();
-	if (!R.enabled || !dev.state.connected || dev.state.demo || !currentApp) return;
+	if (!R.enabled || !currentApp) return;
+	if (!dev.state.connected || dev.state.demo) { const rule = R.list.find((r) => r.exe.toLowerCase() === currentApp.toLowerCase()); if (rule && (rule.kbProfile ?? -1) >= 0 && kb.state.connected && !kb.state.demo && kb.state.profile !== rule.kbProfile) { try { await kb.setProfile(rule.kbProfile); } catch {} } return; }
 	const rule = R.list.find((r) => r.exe.toLowerCase() === currentApp.toLowerCase());
+	if (rule && (rule.kbProfile ?? -1) >= 0 && kb.state.connected && !kb.state.demo && kb.state.profile !== rule.kbProfile) { try { await kb.setProfile(rule.kbProfile); } catch {} }
 	const target = rule ? rule.profile : R.fallback;
 	if (!target || target === dev.state.profile) return;
 	try {
@@ -971,18 +1019,20 @@ function batterySpark() {
 }
 
 /* ============================== device events ============================== */
-const sync = { pending: 0, err: false };
+const sync = { pending: 0, kbPending: 0, err: false };
 function updateSync() {
-	const el = $('#syncState'); const busy = sync.pending > 0 || dev.state.busy;
+	const el = $('#syncState'); const busy = sync.pending > 0 || dev.state.busy || sync.kbPending > 0 || kb.state.busy;
 	el.classList.toggle('busy', busy); el.classList.toggle('err', sync.err && !busy);
-	$('#syncText').textContent = !dev.state.connected ? 'Нет связи с мышью' : busy ? 'Сохраняем в мышь…' : sync.err ? 'Ошибка сохранения' : 'Всё сохранено';
+	const connNow = device === 'kb' ? kb.state.connected : dev.state.connected;
+	$('#syncText').textContent = !connNow ? (device === 'kb' ? 'Нет связи с клавиатурой' : 'Нет связи с мышью') : busy ? 'Сохраняем в мышь…' : sync.err ? 'Ошибка сохранения' : 'Всё сохранено';
 }
 dev.addEventListener('pending', (e) => { sync.pending = e.detail; updateSync(); });
 dev.addEventListener('busy', updateSync);
 dev.addEventListener('saved', () => { sync.err = false; updateSync(); });
 dev.addEventListener('failed', (e) => { sync.err = true; updateSync(); toast(`Не удалось сохранить: ${e.detail.error?.message ?? 'мышь не ответила'}`, true); });
 dev.addEventListener('dpi-cycle', (e) => {
-	const d = e.detail; accentFromState();
+	const d = e.detail; if (device === 'mouse') accentFromState();
+	if (store.get('kbFollowMouse', false) && kb.state.connected && kb.state.led) kb.setLight({ rgb: d.color, dazzle: false });
 	showOsd({ kind: 'dpi', dpi: d.dpi, stage: d.stage, count: d.count, color: d.color });
 	if (page === 'home' || page === 'dpi') rerender();
 });
@@ -999,13 +1049,33 @@ dev.addEventListener('battery', () => {
 	invoke('set_tray_tooltip', { text: `AttackShark Control\nX11: ${b.percent}%${b.status === 3 ? ' (заряжается)' : ''}` });
 	if (page === 'home' || page === 'power') rerender();
 });
-dev.addEventListener('state', () => { accentFromState(); renderProfiles(); rerender(); });
+dev.addEventListener('state', () => { if (device === 'mouse') accentFromState(); renderProfiles(); if (!page.startsWith('kb-')) rerender(); });
 dev.addEventListener('connection', () => {
 	const s = dev.state;
-	updatePill(); renderProfiles(); updateSync();
-	$('#offline').hidden = s.connected;
+	updatePill(); renderProfiles(); updateSync(); renderSwitch(); updateOffline();
 	if (!s.connected) { invoke('set_tray_tooltip', { text: 'AttackShark Control: мышь не подключена' }); startScan(); }
 });
+kb.addEventListener('connection', () => {
+	updatePill(); renderSwitch(); renderProfiles(); updateOffline(); updateSync();
+	if (kb.state.connected) { if (page.startsWith('kb-')) rerender(); } else startKbScan();
+});
+kb.addEventListener('pending', (e) => { sync.kbPending = e.detail; updateSync(); });
+kb.addEventListener('busy', updateSync);
+kb.addEventListener('saved', () => { sync.err = false; updateSync(); });
+kb.addEventListener('failed', (e) => { sync.err = true; updateSync(); toast(`Клавиатура: не удалось сохранить (${e.detail.error?.message ?? 'нет ответа'})`, true); });
+kb.addEventListener('state', () => { renderProfiles(); });
+let kbScanning = false;
+async function startKbScan() {
+	if (kbScanning || !isTauri) return;
+	kbScanning = true;
+	while (!kb.state.connected && kbScanning) {
+		if (await kb.scan()) {
+			try { await kb.connect(); toast('Клавиатура подключена'); break; } catch (e) { console.warn(e); }
+		}
+		await new Promise((r) => setTimeout(r, 2000));
+	}
+	kbScanning = false;
+}
 
 /* ============================== connection loop ============================== */
 let scanning = false;
@@ -1023,21 +1093,28 @@ async function startScan() {
 	}
 	scanning = false;
 }
-$('#retryBtn').onclick = () => { scanning = false; setTimeout(startScan, 50); if (!isTauri) toast('В браузере доступен только демо-режим'); };
-$('#demoBtn').onclick = async () => { scanning = false; await dev.connect({ demo: true }); toast('Демо-режим: настройки никуда не отправляются'); };
+$('#retryBtn').onclick = () => { if (device === 'kb') { kbScanning = false; setTimeout(startKbScan, 50); } else { scanning = false; setTimeout(startScan, 50); } if (!isTauri) toast('В браузере доступен только демо-режим'); };
+$('#demoBtn').onclick = async () => {
+	if (device === 'kb') { kbScanning = false; await kb.connect({ demo: true }); rerender(); }
+	else { scanning = false; await dev.connect({ demo: true }); }
+	toast('Демо-режим: настройки никуда не отправляются');
+};
 
 /* ============================== boot ============================== */
+kbApi = initKeyboard({ $, $$, h, esc, seg, toggle, range, card, row, toast, openSheet, store, RENDER, rerender, go, setAccent, PRESETS, hex, fromHex, ICON, device: () => device, page: () => page });
 (async () => {
+	setDevice(device, false);
 	renderProfiles(); updatePill(); updateSync();
 	requestAnimationFrame(moveIndicator);
 	window.addEventListener('resize', moveIndicator);
 	if (isTauri) {
 		try { appVersion = await T.app.getVersion(); } catch {}
 		invoke('set_close_to_tray', { enabled: store.get('closeToTray', true) });
-		startScan();
+		startScan(); startKbScan();
 		setTimeout(() => checkUpdates(false), 4000);
 	}
 	const q = new URLSearchParams(location.search);
-	if (!isTauri && q.has('demo')) { await dev.connect({ demo: true }); }
-	if (q.get('page')) go(q.get('page'), true); else go('home', true);
+	if (!isTauri && q.has('demo')) { await dev.connect({ demo: true }); await kb.connect({ demo: true }); }
+	if (q.get('dev')) setDevice(q.get('dev'), false);
+	if (q.get('page')) go(q.get('page'), true); else go(DEV_HOME[device], true);
 })();
