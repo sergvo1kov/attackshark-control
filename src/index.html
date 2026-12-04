@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>AttackShark Control</title>
+	<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+	<!-- ambient liquid background -->
+	<div class="ambient" aria-hidden="true">
+		<div class="blob b1"></div>
+		<div class="blob b2"></div>
+		<div class="blob b3"></div>
+		<div class="grain"></div>
+	</div>
+
+	<div class="app">
+		<!-- title bar -->
+		<header class="titlebar" data-tauri-drag-region>
+			<div class="brand" data-tauri-drag-region>
+				<img src="assets/logo.png" alt="" class="brand-logo" />
+				<span class="brand-name" data-tauri-drag-region>AttackShark <b>Control</b></span>
+			</div>
+			<div class="device-pill glass-chip" id="devicePill" data-tauri-drag-region>
+				<span class="dot"></span>
+				<span class="pill-text" id="pillText">Поиск мыши…</span>
+				<span class="pill-batt" id="pillBatt" hidden></span>
+			</div>
+			<div class="win-controls">
+				<button class="win-btn" id="winMin" title="Свернуть"><svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg></button>
+				<button class="win-btn" id="winMax" title="Развернуть"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.6" /></svg></button>
+				<button class="win-btn close" id="winClose" title="Закрыть"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></svg></button>
+			</div>
+		</header>
+
+		<!-- sidebar -->
+		<nav class="sidebar glass">
+			<div class="nav" id="nav">
+				<div class="nav-indicator" id="navIndicator"></div>
+				<button class="nav-item active" data-page="home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" /></svg><span>Обзор</span></button>
+				<button class="nav-item" data-page="dpi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" /><path d="M12 4.5V8M12 16v3.5M4.5 12H8M16 12h3.5" /><circle cx="12" cy="12" r="1.6" class="fill" /></svg><span>DPI</span></button>
+				<button class="nav-item" data-page="sensor"><svg viewBox="0 0 24 24"><path d="M3 12h3l2.5-6 4 12 3-9 2 3H21" /></svg><span>Сенсор и отклик</span></button>
+				<button class="nav-item" data-page="buttons"><svg viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="5.5" /><path d="M12 3v6M6.5 9h11" /></svg><span>Кнопки</span></button>
+				<button class="nav-item" data-page="macros"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8" /></svg><span>Макросы</span></button>
+				<button class="nav-item" data-page="light"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" /><circle cx="12" cy="12" r="4" /></svg><span>Подсветка</span></button>
+				<button class="nav-item" data-page="power"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2.5" /><path d="M21 10.5v3" /><path d="M10.5 9 8.5 12.2h3L9.5 15" /></svg><span>Питание</span></button>
+				<button class="nav-item" data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg><span>Настройки</span><i class="badge" id="updBadge" hidden></i></button>
+			</div>
+
+			<div class="side-bottom">
+				<div class="side-label">Профиль</div>
+				<div class="profiles" id="profiles"></div>
+				<div class="sync-state" id="syncState"><span class="sync-dot"></span><span id="syncText">Всё сохранено</span></div>
+			</div>
+		</nav>
+
+		<!-- main -->
+		<main class="main" id="main">
+			<section class="page" id="page-home"></section>
+			<section class="page" id="page-dpi" hidden></section>
+			<section class="page" id="page-sensor" hidden></section>
+			<section class="page" id="page-buttons" hidden></section>
+			<section class="page" id="page-macros" hidden></section>
+			<section class="page" id="page-light" hidden></section>
+			<section class="page" id="page-power" hidden></section>
+			<section class="page" id="page-settings" hidden></section>
+
+			<!-- not connected -->
+			<div class="offline" id="offline">
+				<div class="offline-card glass">
+					<div class="radar"><span></span><span></span><span></span>
+						<svg viewBox="0 0 60 90" class="radar-mouse"><rect x="4" y="4" width="52" height="82" rx="26" /><path d="M30 4v26M4 32h52" /></svg>
+					</div>
+					<h2 id="offlineTitle">Ищем мышь…</h2>
+					<p id="offlineText">Подключите Attack Shark X11 кабелем или вставьте 2.4G-ресивер и включите мышь.</p>
+					<div class="offline-actions">
+						<button class="btn primary" id="retryBtn">Повторить поиск</button>
+						<button class="btn ghost" id="demoBtn">Демо-режим</button>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+
+	<!-- action picker / dialogs -->
+	<div class="scrim" id="scrim" hidden></div>
+	<div class="sheet glass" id="sheet" hidden></div>
+	<div class="toasts" id="toasts"></div>
+
+	<input type="color" id="nativeColor" class="sr-only" tabindex="-1" />
+	<script type="module" src="app.js"></script>
+</body>
+</html>
