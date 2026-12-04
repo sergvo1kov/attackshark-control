@@ -8,6 +8,7 @@
 //   Travel values are stored as mm × step, step = 10 / 100 / 200 depending on firmware version.
 //   Live travel: 0x1B 01 → input reports `05 1B lo hi idx` on usage 1.
 
+import { t } from './i18n.js';
 import { X68_MATRICES } from './x68-matrices.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,9 +26,9 @@ const RT_FLAG = 0x80;
 const POSITIONS = 128;
 
 export const KB_LIGHT_MODES = [
-	[0, 'Выключена'], [1, 'Статичная'], [2, 'Дыхание'], [3, 'Неон'], [4, 'Волна'], [5, 'Рябь'], [6, 'Капли'], [7, 'Змейка'],
-	[8, 'Реакция на нажатие'], [9, 'Сходящиеся'], [10, 'Синус'], [11, 'Калейдоскоп'], [12, 'Линии'], [14, 'Лазер'],
-	[15, 'Круги'], [16, 'Ослепление'], [17, 'Дождь'], [18, 'Метеор'], [19, 'Гаснет от нажатия'], [23, 'Поезд'], [24, 'Фейерверк'],
+	[0, t('Выключена')], [1, t('Статичная')], [2, t('Дыхание')], [3, t('Неон')], [4, t('Волна')], [5, t('Рябь')], [6, t('Капли')], [7, t('Змейка')],
+	[8, t('Реакция на нажатие')], [9, t('Сходящиеся')], [10, t('Синус')], [11, t('Калейдоскоп')], [12, t('Линии')], [14, t('Лазер')],
+	[15, t('Круги')], [16, t('Ослепление')], [17, t('Дождь')], [18, t('Метеор')], [19, t('Гаснет от нажатия')], [23, t('Поезд')], [24, t('Фейерверк')],
 ];
 export const KB_RATES = [8000, 4000, 2000, 1000, 500, 250, 125];
 
@@ -98,7 +99,7 @@ class TauriKbTransport {
 /** Simulated X68HE for previews: answers the same commands and fakes key travel. */
 class MockKbTransport {
 	constructor() {
-		this.dataL = []; this.last = null; this.info = { pid: 0x502d, product: 'Демо: Attack Shark X68HE', mode: 'wired', demo: true };
+		this.dataL = []; this.last = null; this.info = { pid: 0x502d, product: t('Демо: Attack Shark X68HE'), mode: 'wired', demo: true };
 		this.m = X68_MATRICES[2472]; this.profile = 0; this.rate = 3; this.debounce = 2;
 		this.led = [7, 1, 2, 3, (0 << 4) | 8, 0, 200, 255]; this.opt = [0x89, 0, 0, 1, 2, 0];
 		this.ops = {};
@@ -206,7 +207,7 @@ export class SharkKeyboard extends EventTarget {
 
 	exclusive(fn) {
 		const run = this.chain.then(async () => {
-			if (!this.t) throw new Error('Клавиатура не подключена');
+			if (!this.t) throw new Error(t('Клавиатура не подключена'));
 			this.setBusy(true);
 			try { return await fn(); } finally { this.setBusy(false); }
 		});
@@ -225,7 +226,7 @@ export class SharkKeyboard extends EventTarget {
 
 	async identify() {
 		const r = await this.cmd([KB_CMD.GET_ID], { read: true });
-		if (!r || r[0] !== KB_CMD.GET_ID) throw new Error('Клавиатура не ответила на запрос модели');
+		if (!r || r[0] !== KB_CMD.GET_ID) throw new Error(t('Клавиатура не ответила на запрос модели'));
 		const s = this.state;
 		s.devId = r[1] | (r[2] << 8) | (r[3] << 16) | (r[4] << 24);
 		s.version = r[7] | (r[8] << 8);
@@ -453,7 +454,7 @@ export class SharkKeyboard extends EventTarget {
 		return { ...info, newer: num > s.version, label: (num >> 8).toString(16) + '.' + (num & 255).toString(16).padStart(2, '0') };
 	}
 	async fwDownload(info) {
-		if (this.state.demo || !this.isTauri) { await sleep(600); return { size: 118784, source: 'демо' }; }
+		if (this.state.demo || !this.isTauri) { await sleep(600); return { size: 118784, source: t('демо') }; }
 		return tauri().core.invoke('kb_fw_download', { filePath: info.file_path, version: info.version });
 	}
 	async fwPickFile() {

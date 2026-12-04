@@ -205,3 +205,40 @@ pub fn start_foreground_watcher(app: AppHandle) {
         })
         .ok();
 }
+
+/* ------------------------------ self-update ------------------------------ */
+
+/// Download the new installer from this project's GitHub releases and run it in update mode
+/// (passive, in place over the installed version, relaunching the app), then quit.
+#[tauri::command]
+pub async fn update_install(app: AppHandle, url: String) -> Result<(), String> {
+    const ALLOWED: &str = "https://github.com/sergvo1kov/attackshark-control/releases/download/";
+    if !url.starts_with(ALLOWED) || !url.to_ascii_lowercase().ends_with(".exe") {
+        return Err("Недопустимый адрес обновления".into());
+    }
+    let bytes = reqwest::Client::builder()
+        .user_agent("AttackShark-Control")
+        .timeout(std::time::Duration::from_secs(300))
+        .build()
+        .map_err(|e| e.to_string())?
+        .get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("Не удалось скачать обновление: {e}"))?
+        .error_for_status()
+        .map_err(|e| format!("Не удалось скачать обновление: {e}"))?
+        .bytes()
+        .await
+        .map_err(|e| e.to_string())?;
+    if bytes.len() < 200_000 || &bytes[..2] != b"MZ" {
+        return Err("Скачанный файл не похож на установщик".into());
+    }
+    let path = std::env::temp_dir().join("AttackShark-Control-update.exe");
+    std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+    std::process::Command::new(&path)
+        .args(["/P", "/UPDATE", "/R"])
+        .spawn()
+        .map_err(|e| format!("Не удалось запустить установщик: {e}"))?;
+    app.exit(0);
+    Ok(())
+}

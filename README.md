@@ -50,8 +50,10 @@ Support for other Attack Shark mice and keyboards may come later, but there are 
 ## For both devices
 
 - **Per-game profiles**: open a game and the mouse and keyboard switch to their profiles automatically
+- **10 languages**: English, Русский, Українська, Español, Italiano, Deutsch, Français, Polski, 中文, 日本語
+- **Appearance**: dark, light or system theme, adjustable glass blur and opacity, window transparency, several animated backgrounds
 - Runs in the tray, starts with Windows
-- Checks GitHub for new versions of the app
+- **In-app updates**: new versions from GitHub install over the current one in a click, settings are kept
 
 All settings are written to the devices' own memory, so they work on any computer without the app. The exceptions are launching programs from a button, the DPI pop-up, notifications and per-game profiles: these need the app running (it can sit in the tray).
 

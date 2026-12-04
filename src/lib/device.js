@@ -2,6 +2,7 @@
 // Wraps the protocol library with: a Tauri HID transport, a serialized/coalescing write queue,
 // per-profile state cache, X11-specific button slot mapping, and a demo (mock) device for previews.
 
+import { t } from './i18n.js';
 import {
 	AttackSharkX11,
 	ConnectionMode,
@@ -36,14 +37,14 @@ const tauri = () => globalThis.__TAURI__;
 /* Physical buttons of the X11 → write-side slot numbers               */
 /* ------------------------------------------------------------------ */
 export const X11_BUTTONS = [
-	{ id: 'left', slot: 1, name: 'Левая кнопка' },
-	{ id: 'right', slot: 2, name: 'Правая кнопка' },
-	{ id: 'middle', slot: 3, name: 'Нажатие колеса' },
-	{ id: 'forward', slot: 7, name: 'Боковая «вперёд»' },
-	{ id: 'back', slot: 8, name: 'Боковая «назад»' },
-	{ id: 'dpi', slot: 6, name: 'Кнопка DPI' },
-	{ id: 'wheelUp', slot: 17, name: 'Колесо вверх' },
-	{ id: 'wheelDown', slot: 18, name: 'Колесо вниз' },
+	{ id: 'left', slot: 1, name: t('Левая кнопка') },
+	{ id: 'right', slot: 2, name: t('Правая кнопка') },
+	{ id: 'middle', slot: 3, name: t('Нажатие колеса') },
+	{ id: 'forward', slot: 7, name: t('Боковая «вперёд»') },
+	{ id: 'back', slot: 8, name: t('Боковая «назад»') },
+	{ id: 'dpi', slot: 6, name: t('Кнопка DPI') },
+	{ id: 'wheelUp', slot: 17, name: t('Колесо вверх') },
+	{ id: 'wheelDown', slot: 18, name: t('Колесо вниз') },
 ];
 
 export const DEFAULT_SLOTS = {
@@ -70,7 +71,7 @@ function parseButtonReadback(buf) {
 	const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
 	let sum = 0;
 	for (let i = 3; i <= 56; i++) sum += buf[i];
-	if ((sum & 0xffff) !== view.getUint16(57)) throw new Error('Неверная контрольная сумма кнопок');
+	if ((sum & 0xffff) !== view.getUint16(57)) throw new Error(t('Неверная контрольная сумма кнопок'));
 	const slots = {};
 	for (let w = 1; w <= 18; w++) {
 		if (w === 5) { slots[5] = defaultSlot(5); continue; } // slot 5 has no physical button on the X11
@@ -117,7 +118,7 @@ class MockTransport {
 	constructor() {
 		this.dataL = []; this.errL = []; this.store = new Map(); this.pendingRead = null;
 		this.profile = 2; this.maxProfiles = 5; this.battery = 76;
-		this.info = { pid: ConnectionMode.Wireless, product: 'Демо: Attack Shark X11', mode: 'wireless', demo: true };
+		this.info = { pid: ConnectionMode.Wireless, product: t('Демо: Attack Shark X11'), mode: 'wireless', demo: true };
 	}
 	async open() {
 		setTimeout(() => this.emit([0x03, 0x55, 0x40, 0x01, this.battery]), 600);
@@ -232,7 +233,7 @@ export class SharkDevice extends EventTarget {
 	/** Run a device operation exclusively (writes and reads must never overlap). */
 	exclusive(fn) {
 		const run = this.chain.then(async () => {
-			if (!this.driver) throw new Error('Мышь не подключена');
+			if (!this.driver) throw new Error(t('Мышь не подключена'));
 			this.setBusy(true);
 			try { return await fn(this.driver); } finally { this.setBusy(false); }
 		});
@@ -249,7 +250,7 @@ export class SharkDevice extends EventTarget {
 				try {
 					const r = await fnBuild(d);
 					await sleep(60);
-					if (r !== CommandConfirmation.Success) throw new Error(`Мышь отклонила команду (${what})`);
+					if (r !== CommandConfirmation.Success) throw new Error(t('Мышь отклонила команду ({0})', what));
 					return true;
 				} catch (e) { lastErr = e; await sleep(200); }
 			}
@@ -304,9 +305,9 @@ export class SharkDevice extends EventTarget {
 		const s = this.state;
 		try {
 			if (key === 'dpi') await this.send((d) => d.setDpi(s.dpi), 'DPI');
-			else if (key === 'light') await this.send((d) => d.setLightingSettings(s.light), 'подсветка');
-			else if (key === 'rate') await this.send((d) => d.setPollingRate(new PollingRateBuilder({ profileId: s.profile, rate: s.rate })), 'частота опроса');
-			else if (key === 'buttons') await this.send((d) => d.setButtonMapping(buildButtonMapping(s.profile, s.slots)), 'кнопки');
+			else if (key === 'light') await this.send((d) => d.setLightingSettings(s.light), t('подсветка'));
+			else if (key === 'rate') await this.send((d) => d.setPollingRate(new PollingRateBuilder({ profileId: s.profile, rate: s.rate })), t('частота опроса'));
+			else if (key === 'buttons') await this.send((d) => d.setButtonMapping(buildButtonMapping(s.profile, s.slots)), t('кнопки'));
 			this.dirty.delete(key);
 			this.emit('saved', key);
 		} catch (e) {
@@ -357,9 +358,9 @@ export class SharkDevice extends EventTarget {
 				button: a.code, delay: Math.max(10, Math.min(50000, Math.round(a.delay / 10) * 10)),
 			}));
 		}
-		await this.send((d) => d.setMacro(b), 'макрос');
+		await this.send((d) => d.setMacro(b), t('макрос'));
 		this.state.slots[slot] = [FirmwareAction.CUSTOM_MACRO, 0, slot];
-		await this.send((d) => d.setButtonMapping(buildButtonMapping(this.state.profile, this.state.slots)), 'кнопки');
+		await this.send((d) => d.setButtonMapping(buildButtonMapping(this.state.profile, this.state.slots)), t('кнопки'));
 		this.emit('state', this.state);
 	}
 
@@ -402,7 +403,7 @@ export class SharkDevice extends EventTarget {
 	}
 
 	async importProfile(o) {
-		if (o?.format !== 'attackshark-control/x11-profile') throw new Error('Это не файл профиля AttackShark Control');
+		if (o?.format !== 'attackshark-control/x11-profile') throw new Error(t('Это не файл профиля AttackShark Control'));
 		const s = this.state; const d = s.dpi; const L = s.light;
 		d.setActiveStages((1 << Math.max(1, Math.min(6, o.dpi.stages))) - 1);
 		o.dpi.values.forEach((v, i) => v && d.setDpiValue(i + 1, v));
@@ -420,7 +421,7 @@ export class SharkDevice extends EventTarget {
 	/* ---- profiles ---- */
 	async switchProfile(p) {
 		for (const k of [...this.timers.keys()]) { clearTimeout(this.timers.get(k)); await this.flush(k); }
-		await this.send((d) => d.setProfileSettings({ currentProfileId: p, maxProfileCount: this.state.profileCount }), 'профиль');
+		await this.send((d) => d.setProfileSettings({ currentProfileId: p, maxProfileCount: this.state.profileCount }), t('профиль'));
 		await this.loadProfile(p);
 	}
 
@@ -440,5 +441,5 @@ const LAUNCH_INDEX_TO_SLOT = { 0x01: 1, 0x02: 2, 0x03: 3, 0x08: 6, 0x05: 7, 0x06
 
 /* Helpers for macro recording */
 export const MOUSE_CODES = { 0: 0xf1, 2: 0xf2, 1: 0xf3, 3: 0xf4, 4: 0xf5 };
-export const MOUSE_CODE_NAMES = { 0xf1: 'ЛКМ', 0xf2: 'ПКМ', 0xf3: 'Колесо', 0xf4: 'Назад', 0xf5: 'Вперёд' };
+export const MOUSE_CODE_NAMES = { 0xf1: t('ЛКМ'), 0xf2: t('ПКМ'), 0xf3: t('Колесо'), 0xf4: t('Назад'), 0xf5: t('Вперёд') };
 export { keyboardKeypadPage };

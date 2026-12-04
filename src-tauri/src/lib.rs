@@ -22,6 +22,20 @@ fn set_tray_tooltip(app: AppHandle, text: String) {
     }
 }
 
+/// Rebuild the tray menu with translated labels.
+#[tauri::command]
+fn set_tray_menu(app: AppHandle, open: String, quit: String) -> Result<(), String> {
+    let show =
+        MenuItem::with_id(&app, "show", open, true, None::<&str>).map_err(|e| e.to_string())?;
+    let exit =
+        MenuItem::with_id(&app, "quit", quit, true, None::<&str>).map_err(|e| e.to_string())?;
+    let menu = Menu::with_items(&app, &[&show, &exit]).map_err(|e| e.to_string())?;
+    if let Some(tray) = app.tray_by_id("main") {
+        tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn autostart_get(app: AppHandle) -> bool {
     app.autolaunch().is_enabled().unwrap_or(false)
@@ -158,6 +172,7 @@ pub fn run() {
             firmware::kb_fw_download,
             firmware::kb_fw_pick_file,
             set_tray_tooltip,
+            set_tray_menu,
             autostart_get,
             autostart_set,
             set_close_to_tray,
@@ -169,7 +184,8 @@ pub fn run() {
             extras::pick_program,
             extras::export_file,
             extras::import_file,
-            extras::notify
+            extras::notify,
+            extras::update_install
         ])
         .run(tauri::generate_context!())
         .expect("error while running AttackShark Control");

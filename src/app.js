@@ -1,4 +1,5 @@
 // AttackShark Control — UI
+import { t, tMaybe, translateDom, LANGS, lang, setLang, locale } from './lib/i18n.js';
 import {
 	SharkDevice, X11_BUTTONS, FirmwareAction as FA, MacroType, DPIChangeIndication, MOUSE_CODES, MOUSE_CODE_NAMES,
 } from './lib/device.js';
@@ -19,12 +20,30 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => v.toString(16).padStart(2, '0')).join('');
 const fromHex = (x) => ({ r: parseInt(x.slice(1, 3), 16), g: parseInt(x.slice(3, 5), 16), b: parseInt(x.slice(5, 7), 16) });
 const rgbStr = (c) => `${c.r}, ${c.g}, ${c.b}`;
-const fmtNum = (n) => n.toLocaleString('ru-RU');
+const fmtNum = (n) => n.toLocaleString(locale());
 const invoke = (cmd, args) => (isTauri ? T.core.invoke(cmd, args) : Promise.resolve(null));
 const store = {
 	get(k, d) { try { const v = localStorage.getItem('asc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
 	set(k, v) { try { localStorage.setItem('asc.' + k, JSON.stringify(v)); } catch {} },
 };
+/* ------------------------------ appearance ------------------------------ */
+const LOOK_DEFAULT = { theme: 'dark', blur: 100, glass: 100, win: 97, glow: 100, bg: 'flow' };
+const look = () => ({ ...LOOK_DEFAULT, ...store.get('look', {}) });
+const lightMq = matchMedia('(prefers-color-scheme: light)');
+function applyLook(l = look()) {
+	const root = document.documentElement;
+	const light = l.theme === 'light' || (l.theme === 'system' && lightMq.matches);
+	root.classList.toggle('light', light);
+	root.dataset.bg = l.bg;
+	root.style.setProperty('--blur-k', (l.blur / 100).toFixed(2));
+	root.style.setProperty('--glass-k', (l.glass / 100).toFixed(2));
+	root.style.setProperty('--win-a', (l.win / 100).toFixed(2));
+	root.style.setProperty('--blob-k', (l.glow / 100).toFixed(2));
+}
+function setLook(patch) { const l = { ...look(), ...patch }; store.set('look', l); applyLook(l); }
+lightMq.addEventListener?.('change', () => applyLook());
+applyLook();
+
 const ICON = {
 	cable: '<svg viewBox="0 0 24 24"><path d="M7 3v5M11 3v5M5 8h8v3a4 4 0 0 1-8 0zM9 15v2a4 4 0 0 0 4 4h2a4 4 0 0 0 4-4V5" /></svg>',
 	wireless: '<svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a5.6 5.6 0 0 1 8 0" /><circle cx="12" cy="19" r="1.2" /><path d="M2 9.5a14.5 14.5 0 0 1 20 0" /></svg>',
@@ -96,6 +115,7 @@ document.addEventListener('pointermove', (e) => {
 
 /* toasts */
 function toast(text, err = false) {
+	text = tMaybe(text);
 	const t = h(`<div class="toast ${err ? 'err' : ''}"><i></i><span>${esc(text)}</span></div>`);
 	$('#toasts').appendChild(t);
 	setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, err ? 4200 : 2200);
@@ -123,7 +143,7 @@ function openSheet(title, body, foot) {
 
 function confirmSheet(title, text, okLabel, danger = false) {
 	return new Promise((resolve) => {
-		const foot = h(`<div style="display:flex;gap:10px"><button class="btn ghost">Отмена</button><button class="btn ${danger ? 'danger' : 'primary'}">${okLabel}</button></div>`);
+		const foot = h(`<div style="display:flex;gap:10px"><button class="btn ghost">${t('Отмена')}</button><button class="btn ${danger ? 'danger' : 'primary'}">${okLabel}</button></div>`);
 		const close = openSheet(title, h(`<p style="margin:0;color:var(--text-2);font-weight:400">${text}</p>`), foot);
 		const [no, yes] = foot.querySelectorAll('button');
 		no.onclick = () => { close(); resolve(false); }; yes.onclick = () => { close(); resolve(true); };
@@ -133,13 +153,13 @@ function confirmSheet(title, text, okLabel, danger = false) {
 /* color picker sheet */
 const PRESETS = ['#ff2d55', '#ff6b00', '#ffd60a', '#32d74b', '#00e5c0', '#19d3ff', '#0a84ff', '#5e5ce6', '#bf5af2', '#ff4fd8', '#ffffff', '#ff8fa3'];
 function pickColor(current, onPick) {
-	const body = h(`<div><div class="swatches" style="gap:14px"></div><div style="margin-top:18px" class="range-row"><span class="hint" style="margin:0;min-width:60px">Оттенок</span></div></div>`);
+	const body = h(`<div><div class="swatches" style="gap:14px"></div><div style="margin-top:18px" class="range-row"><span class="hint" style="margin:0;min-width:60px">${t('Оттенок')}</span></div></div>`);
 	const sw = body.querySelector('.swatches');
 	for (const c of PRESETS) {
 		const b = h(`<button class="swatch ${c === current ? 'sel' : ''}" style="--c:${c};width:40px;height:40px"></button>`);
 		b.onclick = () => { onPick(c); close(); }; sw.appendChild(b);
 	}
-	const custom = h(`<button class="swatch custom" style="width:40px;height:40px" title="Свой цвет"></button>`);
+	const custom = h(`<button class="swatch custom" style="width:40px;height:40px" title="${t('Свой цвет')}"></button>`);
 	custom.onclick = () => { const n = $('#nativeColor'); n.value = current; n.oninput = () => onPick(n.value); n.click(); };
 	sw.appendChild(custom);
 	// hue slider
@@ -150,7 +170,7 @@ function pickColor(current, onPick) {
 	hr.querySelector('.range input').classList.add('hue');
 	const style = h(`<style>.hue::-webkit-slider-runnable-track{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)!important}</style>`);
 	body.lastElementChild.appendChild(hr); body.appendChild(style);
-	const close = openSheet('Цвет', body);
+	const close = openSheet(t('Цвет'), body);
 }
 
 /* ============================== accent ============================== */
@@ -208,15 +228,15 @@ function setDevice(d, navigate = true) {
 function renderSwitch() {
 	const box = $('#devSwitch'); box.innerHTML = '';
 	const item = (id, label, on) => `${label}<span class="dev-dot ${on ? 'on' : ''}"></span>`;
-	box.appendChild(seg([{ v: 'mouse', label: item('mouse', 'Мышь', dev.state.connected) }, { v: 'kb', label: item('kb', 'Клавиатура', kb.state.connected) }], device, (v) => setDevice(v), 'full dev-seg'));
+	box.appendChild(seg([{ v: 'mouse', label: item('mouse', t('Мышь'), dev.state.connected) }, { v: 'kb', label: item('kb', t('Клавиатура'), kb.state.connected) }], device, (v) => setDevice(v), 'full dev-seg'));
 }
 const rerender = () => { const el = $(`#page-${page}`); RENDER[page]?.(el); updateOffline(); };
 function updateOffline() {
 	const shared = page === 'games' || page === 'settings';
 	const conn = device === 'kb' ? kb.state.connected : dev.state.connected;
 	$('#offline').hidden = conn || shared;
-	$('#offlineText').textContent = device === 'kb' ? 'Подключите Attack Shark X68HE кабелем USB.' : 'Подключите Attack Shark X11 кабелем или вставьте 2.4G-ресивер и включите мышь.';
-	if (!conn) $('#offlineTitle').textContent = device === 'kb' ? 'Ищем клавиатуру…' : 'Ищем мышь…';
+	$('#offlineText').textContent = device === 'kb' ? t('Подключите Attack Shark X68HE кабелем USB.') : t('Подключите Attack Shark X11 кабелем или вставьте 2.4G-ресивер и включите мышь.');
+	if (!conn) $('#offlineTitle').textContent = device === 'kb' ? t('Ищем клавиатуру…') : t('Ищем мышь…');
 	$('.radar-mouse').outerHTML = device === 'kb'
 		? '<svg viewBox="0 0 90 56" class="radar-mouse kbd-ico"><rect x="3" y="3" width="84" height="50" rx="9"/><path d="M17 20h.01M29 20h.01M41 20h.01M53 20h.01M65 20h.01M73 20h.01M23 32h.01M35 32h.01M47 32h.01M59 32h.01M68 32h.01M27 42h36"/></svg>'
 		: '<svg viewBox="0 0 60 90" class="radar-mouse"><rect x="4" y="4" width="52" height="82" rx="26" /><path d="M30 4v26M4 32h52" /></svg>';
@@ -225,6 +245,9 @@ function updateOffline() {
 /* ============================== title bar ============================== */
 if (isTauri) {
 	const w = T.window.getCurrentWindow();
+	document.body.classList.add('app-window');
+	const syncMax = async () => { try { document.documentElement.classList.toggle('maxed', await w.isMaximized()); } catch {} };
+	w.onResized?.(syncMax); syncMax();
 	$('#winMin').onclick = () => w.minimize();
 	$('#winMax').onclick = () => w.toggleMaximize();
 	$('#winClose').onclick = () => w.close();
@@ -238,9 +261,9 @@ function updatePill() {
 	const any = s.connected || k.connected; const demo = (s.connected && s.demo) || (k.connected && k.demo);
 	pill.classList.toggle('on', any && !demo); pill.classList.toggle('demo', demo);
 	const parts = [];
-	if (s.connected) parts.push(`X11 · ${s.mode === 'wired' ? 'кабель' : '2.4G'}`);
+	if (s.connected) parts.push(`X11 · ${s.mode === 'wired' ? t('кабель') : '2.4G'}`);
 	if (k.connected) parts.push('X68HE');
-	$('#pillText').textContent = any ? `${demo ? 'Демо · ' : ''}${parts.join('  ·  ')}` : 'Устройства не подключены';
+	$('#pillText').textContent = any ? `${demo ? ('' + t('Демо ·') + ' ') : ''}${parts.join('  ·  ')}` : t('Устройства не подключены');
 	const b = $('#pillBatt');
 	if (s.connected && s.battery) {
 		b.hidden = false;
@@ -255,7 +278,7 @@ function renderProfiles() {
 		box.style.gridTemplateColumns = 'repeat(4, 1fr)';
 		for (let p = 0; p < 4; p++) {
 			const b = h(`<button class="profile-chip ${kb.state.profile === p ? 'active' : ''}" ${!kb.state.connected ? 'disabled' : ''}>${p + 1}</button>`);
-			b.onclick = async () => { if (kb.state.profile === p) return; try { await kb.setProfile(p); renderProfiles(); toast(`Профиль клавиатуры ${p + 1}`); } catch { toast('Не удалось переключить профиль', true); } };
+			b.onclick = async () => { if (kb.state.profile === p) return; try { await kb.setProfile(p); renderProfiles(); toast(t('Профиль клавиатуры {0}', p + 1)); } catch { toast(t('Не удалось переключить профиль'), true); } };
 			box.appendChild(b);
 		}
 		return;
@@ -265,7 +288,7 @@ function renderProfiles() {
 		const b = h(`<button class="profile-chip ${dev.state.profile === p ? 'active' : ''}" ${!dev.state.connected ? 'disabled' : ''} title="Профиль ${p}">${p}</button>`);
 		b.onclick = async () => {
 			if (dev.state.profile === p) return;
-			try { await dev.switchProfile(p); toast(`Профиль ${p} активен`); } catch (e) { toast('Не удалось переключить профиль', true); }
+			try { await dev.switchProfile(p); toast(t('Профиль {0} активен', p)); } catch (e) { toast(t('Не удалось переключить профиль'), true); }
 		};
 		box.appendChild(b);
 	}
@@ -286,8 +309,8 @@ const X11_SHELL = 'M105 5C150 5 188 12 198 38C202 52 201 78 201 120C201 180 206 
 const X11_LEFT = 'M101 7C64 7 24 13 13 38C9 52 9 80 9 120L9.5 176C40 181 72 183 101 183Z';
 const X11_RIGHT = 'M109 7C146 7 186 13 197 38C201 52 201 80 201 120L200.5 176C170 181 138 183 109 183Z';
 const mouseColor = () => store.get('mouseColor', 'white');
-const MOUSE_SKINS = [['white', 'Белая'], ['black', 'Чёрная'], ['red', 'Красная']];
-const KB_SKINS = [['light', 'Белая'], ['dark', 'Чёрная']];
+const MOUSE_SKINS = [['white', t('Белая')], ['black', t('Чёрная')], ['red', t('Красная')]];
+const KB_SKINS = [['light', t('Белая')], ['dark', t('Чёрная')]];
 /** First connection of a device: ask which colour it is (white is pre-selected). */
 function askSkin(kind) {
 	const key = kind === 'mouse' ? 'mouseColorAsked' : 'kbColorAsked';
@@ -295,17 +318,17 @@ function askSkin(kind) {
 	store.set(key, true);
 	const skins = kind === 'mouse' ? MOUSE_SKINS : KB_SKINS;
 	const cur = kind === 'mouse' ? mouseColor() : store.get('kbColor', 'light');
-	const body = h(`<div class="grid" style="gap:16px"><p class="sub" style="margin:0">Так ${kind === 'mouse' ? 'мышь' : 'клавиатура'} в программе будет выглядеть как ваша. Поменять можно в «Настройках».</p><div class="skin-pick"></div></div>`);
+	const body = h(`<div class="grid" style="gap:16px"><p class="sub" style="margin:0">${t('Так {0} в программе будет выглядеть как ваша. Поменять можно в «Настройках».', kind === 'mouse' ? t('мышь') : t('клавиатура'))}</p><div class="skin-pick"></div></div>`);
 	const pick = $('.skin-pick', body);
 	for (const [v, l] of skins) {
 		const opt = h(`<button class="skin-opt ${v === cur ? 'sel' : ''}"><div class="skin-prev"></div><span>${l}</span></button>`);
 		const prev = $('.skin-prev', opt);
 		if (kind === 'mouse') prev.innerHTML = x11Svg({}).replace(`c-${mouseColor()}`, `c-${v}`);
 		else prev.innerHTML = `<div class="kbd-case k-${v} mini"><div class="mini-keys">${'<i></i>'.repeat(40)}</div></div>`;
-		opt.onclick = () => { store.set(kind === 'mouse' ? 'mouseColor' : 'kbColor', v); close(); rerender(); toast(`Расцветка: ${l.toLowerCase()}`); };
+		opt.onclick = () => { store.set(kind === 'mouse' ? 'mouseColor' : 'kbColor', v); close(); rerender(); toast(t('Расцветка: {0}', l.toLowerCase())); };
 		pick.appendChild(opt);
 	}
-	const close = openSheet(kind === 'mouse' ? 'Какого цвета ваша X11?' : 'Какого цвета ваша X68HE?', body);
+	const close = openSheet(kind === 'mouse' ? t('Какого цвета ваша X11?') : t('Какого цвета ваша X68HE?'), body);
 }
 function x11Svg({ interactive = false, led = '#3ddcff', ledMode = 1 } = {}) {
 	const tag = (id, x, y, n) => interactive ? `<g class="tagg" data-b="${id}"><circle class="tagbg" cx="${x}" cy="${y}" r="10"/><text class="tag" x="${x}" y="${y + 4}" text-anchor="middle">${n}</text></g>` : '';
@@ -337,11 +360,11 @@ function mouseArt() {
 }
 
 /* ============================== HOME ============================== */
-const RATE_NAMES = { 125: 'Энергосбережение', 250: 'Офис', 500: 'Игры', 1000: 'Киберспорт' };
+const RATE_NAMES = { 125: t('Энергосбережение'), 250: t('Офис'), 500: t('Игры'), 1000: t('Киберспорт') };
 const LIGHT_MODES = [
-	{ v: 0, n: 'Выключена', pv: 'off' }, { v: 1, n: 'Статичный цвет', pv: 'static' }, { v: 2, n: 'Дыхание', pv: 'breath' },
-	{ v: 3, n: 'Неон', pv: 'neon' }, { v: 4, n: 'Цветное дыхание', pv: 'cbreath' }, { v: 5, n: 'Цвет текущего DPI', pv: 'dpi' },
-	{ v: 6, n: 'Дыхание цветом DPI', pv: 'dpibreath' },
+	{ v: 0, n: t('Выключена'), pv: 'off' }, { v: 1, n: t('Статичный цвет'), pv: 'static' }, { v: 2, n: t('Дыхание'), pv: 'breath' },
+	{ v: 3, n: t('Неон'), pv: 'neon' }, { v: 4, n: t('Цветное дыхание'), pv: 'cbreath' }, { v: 5, n: t('Цвет текущего DPI'), pv: 'dpi' },
+	{ v: 6, n: t('Дыхание цветом DPI'), pv: 'dpibreath' },
 ];
 
 function batteryRing(size = 170) {
@@ -352,7 +375,7 @@ function batteryRing(size = 170) {
 		<circle class="bar" cx="80" cy="80" r="${R}" fill="none" stroke-width="11" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/></g></svg>
 		<div class="center"><div class="big num">${b ? pct : '—'}<small>${b ? '%' : ''}</small></div><div class="state">${batteryStateText(b)}</div></div></div>`;
 }
-const batteryStateText = (b) => (!b ? 'ожидаем данные…' : b.status === 3 ? 'заряжается' : b.status === 2 ? 'полностью заряжена' : 'от батареи');
+const batteryStateText = (b) => (!b ? t('ожидаем данные…') : b.status === 3 ? t('заряжается') : b.status === 2 ? t('полностью заряжена') : t('от батареи'));
 /** Update battery widgets in place, without re-rendering the page. */
 function updateBatteryWidgets() {
 	const b = dev.state.battery; if (!b) return false;
@@ -372,7 +395,7 @@ RENDER.home = (el) => {
 	const s = dev.state; if (!ready()) { el.innerHTML = ''; return; }
 	const cur = s.dpi.getCurrentStage(); const n = dev.stageCount();
 	el.innerHTML = `
-	<div class="page-head"><div><h1>Обзор</h1><p>Всё главное о мышке. Настройки сохраняются прямо в память мыши и работают на любом компьютере.</p></div></div>
+	<div class="page-head"><div><h1>${t('Обзор')}</h1><p>${t('Всё главное о мышке. Настройки сохраняются прямо в память мыши и работают на любом компьютере.')}</p></div></div>
 	<div class="stagger grid">
 		<div class="hero">
 			<div class="glass lit hero-main">${mouseArt()}
@@ -380,23 +403,23 @@ RENDER.home = (el) => {
 					<div class="model"><span>Attack Shark</span>X11</div>
 					<div class="hint" style="margin-top:8px">PixArt PAW3311 · Beken BK3633</div>
 					<div class="chips">
-						<span class="chip">${s.mode === 'wired' ? ICON.cable : ICON.wireless}<b>${s.mode === 'wired' ? 'Кабель USB' : 'Ресивер 2.4G'}</b></span>
-						<span class="chip">Профиль <b>${s.profile}</b></span>
-						<span class="chip">Опрос <b class="num">${s.rate} Гц</b></span>
-						${s.demo ? '<span class="chip"><b>Демо-режим</b></span>' : ''}
+						<span class="chip">${s.mode === 'wired' ? ICON.cable : ICON.wireless}<b>${s.mode === 'wired' ? t('Кабель USB') : t('Ресивер 2.4G')}</b></span>
+						<span class="chip">${t('Профиль')} <b>${s.profile}</b></span>
+						<span class="chip">${t('Опрос')} <b class="num">${t('{0} Гц', s.rate)}</b></span>
+						${s.demo ? t('<span class="chip"><b>Демо-режим</b></span>') : ''}
 					</div>
 				</div>
 			</div>
-			<div class="glass lit battery-card">${batteryRing()}<div class="kicker">Батарея</div></div>
+			<div class="glass lit battery-card">${batteryRing()}<div class="kicker">${t('Батарея')}</div></div>
 		</div>
 		<div class="grid g3">
-			<div class="glass lit stat click" id="statDpi" title="Нажмите, чтобы переключить ступень">
-				<div class="kicker">DPI · ступень ${cur} из ${n}</div>
+			<div class="glass lit stat click" id="statDpi" title="${t('Нажмите, чтобы переключить ступень')}">
+				<div class="kicker">${t('DPI · ступень {0} из {1}', cur, n)}</div>
 				<div class="v num">${fmtNum(s.dpi.getDpiValue(cur))}</div>
 				<div class="stage-dots">${Array.from({ length: n }, (_, i) => `<i class="${i + 1 === cur ? 'on' : ''}" style="--c:${hex(stageColor(i + 1))}"></i>`).join('')}</div>
 			</div>
-			<div class="glass lit stat click" data-go="sensor"><div class="kicker">Частота опроса</div><div class="v num">${s.rate}<small>Гц</small></div><div class="hint">${RATE_NAMES[s.rate] ?? ''}</div></div>
-			<div class="glass lit stat click" data-go="light"><div class="kicker">Подсветка</div><div class="v" style="font-size:22px;padding:4px 0 3px">${LIGHT_MODES.find((m) => m.v === s.light.lightMode)?.n ?? '—'}</div><div class="hint">Яркость ${s.light.brightnessLevel} из 8</div></div>
+			<div class="glass lit stat click" data-go="sensor"><div class="kicker">${t('Частота опроса')}</div><div class="v num">${s.rate}<small>${t('Гц')}</small></div><div class="hint">${RATE_NAMES[s.rate] ?? ''}</div></div>
+			<div class="glass lit stat click" data-go="light"><div class="kicker">${t('Подсветка')}</div><div class="v" style="font-size:22px;padding:4px 0 3px">${LIGHT_MODES.find((m) => m.v === s.light.lightMode)?.n ?? '—'}</div><div class="hint">${t('Яркость {0} из 8', s.light.brightnessLevel)}</div></div>
 		</div>
 	</div>`;
 	$('#statDpi', el).onclick = () => { const next = (cur % n) + 1; dev.setCurrentStage(next); accentFromState(); RENDER.home(el); };
@@ -410,19 +433,19 @@ const snapDpi = (v) => (v <= 10000 ? Math.round(v / 50) * 50 : v <= 12000 ? Math
 RENDER.dpi = (el) => {
 	const d = dev.state.dpi; if (!ready()) return;
 	const n = dev.stageCount(); const cur = d.getCurrentStage();
-	el.innerHTML = `<div class="page-head"><div><h1>DPI</h1><p>До шести ступеней чувствительности. Кнопка DPI на мышке переключает их по кругу. У каждой ступени свой цвет индикатора.</p></div></div><div class="stagger grid"></div>`;
+	el.innerHTML = `<div class="page-head"><div><h1>DPI</h1><p>${t('До шести ступеней чувствительности. Кнопка DPI на мышке переключает их по кругу. У каждой ступени свой цвет индикатора.')}</p></div></div><div class="stagger grid"></div>`;
 	const g = $('.grid', el);
 
-	const top = card(`<h3>Количество ступеней</h3><p class="sub">Сколько ступеней будет в цикле кнопки DPI</p>`);
+	const top = card(`<h3>${t('Количество ступеней')}</h3><p class="sub">${t('Сколько ступеней будет в цикле кнопки DPI')}</p>`);
 	top.appendChild(seg([1, 2, 3, 4, 5, 6].map((v) => ({ v, label: String(v) })), n, (v) => { dev.setStageCount(v); RENDER.dpi(el); el.classList.remove('enter'); }, 'accent'));
 	g.appendChild(top);
 
-	const list = card(`<h3>Ступени</h3><p class="sub">Нажмите на номер, чтобы сделать ступень активной. Значение можно ввести вручную.</p><div class="stages"></div>`);
+	const list = card(`<h3>${t('Ступени')}</h3><p class="sub">${t('Нажмите на номер, чтобы сделать ступень активной. Значение можно ввести вручную.')}</p><div class="stages"></div>`);
 	const box = $('.stages', list);
 	for (let i = 1; i <= 6; i++) {
 		const c = stageColor(i); const v = d.getDpiValue(i) || 800; const off = i > n;
 		const st = h(`<div class="stage ${i === cur ? 'active' : ''} ${off ? 'disabled' : ''}" style="--srgb:${rgbStr(c)}">
-			<button class="stage-no">${i}</button><button class="swatch" style="--c:${hex(c)}" title="Цвет ступени"></button><div class="slot"></div>
+			<button class="stage-no">${i}</button><button class="swatch" style="--c:${hex(c)}" title="${t('Цвет ступени')}"></button><div class="slot"></div>
 			<input class="numbox" value="${v}" inputmode="numeric"><span class="hint" style="margin:0">DPI</span></div>`);
 		const rg = range({ min: 50, max: DPI_MAX, step: 50, value: v, fmt: () => '', onInput: (x) => { num.value = snapDpi(x); }, onChange: (x) => { const y = snapDpi(x); num.value = y; rg.set(y); dev.setDpiValue(i, y); if (i === cur) RENDER_HOME_LATER(); } });
 		rg.querySelector('.range-val').remove();
@@ -436,8 +459,8 @@ RENDER.dpi = (el) => {
 	}
 	g.appendChild(list);
 
-	const ind = card(`<h3>Индикация смены DPI</h3><p class="sub">Как светодиод показывает новую ступень после нажатия кнопки DPI</p>`);
-	ind.appendChild(seg([{ v: DPIChangeIndication.Blinking, label: 'Мигнуть 3 раза' }, { v: DPIChangeIndication.Static, label: 'Гореть 2–3 сек' }, { v: DPIChangeIndication.Disabled, label: 'Не показывать' }], safe(() => d.getDPIChangeIndication(), 2), (v) => dev.setIndicator(v)));
+	const ind = card(`<h3>${t('Индикация смены DPI')}</h3><p class="sub">${t('Как светодиод показывает новую ступень после нажатия кнопки DPI')}</p>`);
+	ind.appendChild(seg([{ v: DPIChangeIndication.Blinking, label: t('Мигнуть 3 раза') }, { v: DPIChangeIndication.Static, label: t('Гореть 2–3 сек') }, { v: DPIChangeIndication.Disabled, label: t('Не показывать') }], safe(() => d.getDPIChangeIndication(), 2), (v) => dev.setIndicator(v)));
 	g.appendChild(ind);
 };
 const safe = (fn, dflt) => { try { return fn(); } catch { return dflt; } };
@@ -446,63 +469,63 @@ let homeTimer; const RENDER_HOME_LATER = () => { clearTimeout(homeTimer); };
 /* ============================== SENSOR ============================== */
 RENDER.sensor = (el) => {
 	const s = dev.state; if (!ready()) return;
-	el.innerHTML = `<div class="page-head"><div><h1>Сенсор и отклик</h1><p>Частота опроса, поведение сенсора и время срабатывания кнопок.</p></div></div><div class="stagger grid"></div>`;
+	el.innerHTML = `<div class="page-head"><div><h1>${t('Сенсор и отклик')}</h1><p>${t('Частота опроса, поведение сенсора и время срабатывания кнопок.')}</p></div></div><div class="stagger grid"></div>`;
 	const g = $('.grid', el);
-	const pr = card(`<h3>Частота опроса</h3><p class="sub">Как часто мышь сообщает компьютеру о движении. Выше значит быстрее отклик, но больше расход батареи.</p>`);
-	pr.appendChild(seg([125, 250, 500, 1000].map((v) => ({ v, label: `${v} Гц`, sub: RATE_NAMES[v] })), s.rate, (v) => dev.setRate(v), 'full tall accent'));
+	const pr = card(`<h3>${t('Частота опроса')}</h3><p class="sub">${t('Как часто мышь сообщает компьютеру о движении. Выше значит быстрее отклик, но больше расход батареи.')}</p>`);
+	pr.appendChild(seg([125, 250, 500, 1000].map((v) => ({ v, label: t('{0} Гц', v), sub: RATE_NAMES[v] })), s.rate, (v) => dev.setRate(v), 'full tall accent'));
 	g.appendChild(pr);
 
-	const sn = card(`<h3>Сенсор PAW3311</h3>`);
-	sn.appendChild(row('Выпрямление линий (Angle Snapping)', 'Сглаживает небольшие отклонения при движении по прямой. Удобно для рисования, в шутерах обычно выключают.', toggle(s.dpi.getAngleSnap(), (v) => dev.setAngleSnap(v))));
-	sn.appendChild(row('Подавление дрожания (Ripple Control)', 'Убирает шум курсора на высоких DPI ценой минимальной задержки.', toggle(s.dpi.getRippleControl(), (v) => dev.setRipple(v))));
+	const sn = card(`<h3>${t('Сенсор PAW3311')}</h3>`);
+	sn.appendChild(row(t('Выпрямление линий (Angle Snapping)'), t('Сглаживает небольшие отклонения при движении по прямой. Удобно для рисования, в шутерах обычно выключают.'), toggle(s.dpi.getAngleSnap(), (v) => dev.setAngleSnap(v))));
+	sn.appendChild(row(t('Подавление дрожания (Ripple Control)'), t('Убирает шум курсора на высоких DPI ценой минимальной задержки.'), toggle(s.dpi.getRippleControl(), (v) => dev.setRipple(v))));
 	g.appendChild(sn);
 
-	const kr = card(`<h3>Время отклика кнопок</h3><p class="sub">Защита от дребезга контактов. Если появились случайные двойные клики, увеличьте значение.</p>`);
-	kr.appendChild(range({ min: 4, max: 50, step: 2, value: s.light.keyResponse, unit: ' мс', onChange: (v) => dev.setKeyResponse(v) }));
+	const kr = card(`<h3>${t('Время отклика кнопок')}</h3><p class="sub">${t('Защита от дребезга контактов. Если появились случайные двойные клики, увеличьте значение.')}</p>`);
+	kr.appendChild(range({ min: 4, max: 50, step: 2, value: s.light.keyResponse, unit: (' ' + t('мс') + ''), onChange: (v) => dev.setKeyResponse(v) }));
 	g.appendChild(kr);
 
-	const ex = card(`<h3>Экспериментально <span class="tag-exp">β</span></h3><p class="sub">Эти поля есть в протоколе и в официальной программе, но по данным разбора сенсор PAW3311 их, скорее всего, игнорирует. Проверьте в «Лаборатории», есть ли разница.</p>`);
-	ex.appendChild(row('Motion Sync', 'Синхронизация данных сенсора с опросом USB', toggle(s.dpi.getMotionSync(), (v) => dev.setMotionSync(v))));
-	ex.appendChild(row('Высота отрыва (LOD)', 'На какой высоте мышь перестаёт отслеживать поверхность', seg([{ v: 2, label: '0,7 мм' }, { v: 0, label: '1 мм' }, { v: 1, label: '2 мм' }], safe(() => s.dpi.getLiftOffDistance(), 0), (v) => dev.setLod(v))));
+	const ex = card(`<h3>${t('Экспериментально')} <span class="tag-exp">β</span></h3><p class="sub">${t('Эти поля есть в протоколе и в официальной программе, но по данным разбора сенсор PAW3311 их, скорее всего, игнорирует. Проверьте в «Лаборатории», есть ли разница.')}</p>`);
+	ex.appendChild(row('Motion Sync', t('Синхронизация данных сенсора с опросом USB'), toggle(s.dpi.getMotionSync(), (v) => dev.setMotionSync(v))));
+	ex.appendChild(row(t('Высота отрыва (LOD)'), t('На какой высоте мышь перестаёт отслеживать поверхность'), seg([{ v: 2, label: t('0,7 мм') }, { v: 0, label: t('1 мм') }, { v: 1, label: t('2 мм') }], safe(() => s.dpi.getLiftOffDistance(), 0), (v) => dev.setLod(v))));
 	g.appendChild(ex);
 };
 
 /* ============================== BUTTONS ============================== */
 const CATS = [
-	{ id: 'mouse', n: 'Мышь', items: [
-		[FA.LEFT_CLICK, 'Левый клик', '◧'], [FA.RIGHT_CLICK, 'Правый клик', '◨'], [FA.MIDDLE_CLICK, 'Средний клик', '◉'],
-		[FA.FORWARD, 'Вперёд', '→'], [FA.BACKWARD, 'Назад', '←'], [FA.DOUBLE_CLICK, 'Двойной клик', '⧉'],
-		[FA.FIRE, 'Автоклик (пока зажата)', '✦'], [FA.SCROLL_UP, 'Прокрутка вверх', '↑'], [FA.SCROLL_DOWN, 'Прокрутка вниз', '↓'],
-		[FA.DISABLE_BUTTON, 'Отключить кнопку', '⊘'],
+	{ id: 'mouse', n: t('Мышь'), items: [
+		[FA.LEFT_CLICK, t('Левый клик'), '◧'], [FA.RIGHT_CLICK, t('Правый клик'), '◨'], [FA.MIDDLE_CLICK, t('Средний клик'), '◉'],
+		[FA.FORWARD, t('Вперёд'), '→'], [FA.BACKWARD, t('Назад'), '←'], [FA.DOUBLE_CLICK, t('Двойной клик'), '⧉'],
+		[FA.FIRE, t('Автоклик (пока зажата)'), '✦'], [FA.SCROLL_UP, t('Прокрутка вверх'), '↑'], [FA.SCROLL_DOWN, t('Прокрутка вниз'), '↓'],
+		[FA.DISABLE_BUTTON, t('Отключить кнопку'), '⊘'],
 	] },
 	{ id: 'dpi', n: 'DPI', items: [
-		[FA.DPI_CYCLE, 'DPI по кругу', '⟳'], [FA.DPI_PLUS, 'DPI +', '+'], [FA.DPI_MINUS, 'DPI −', '−'], [FA.SNIPER_DPI, 'Снайпер (низкий DPI, пока зажата)', '⌖'],
+		[FA.DPI_CYCLE, t('DPI по кругу'), '⟳'], [FA.DPI_PLUS, 'DPI +', '+'], [FA.DPI_MINUS, 'DPI −', '−'], [FA.SNIPER_DPI, t('Снайпер (низкий DPI, пока зажата)'), '⌖'],
 	] },
-	{ id: 'media', n: 'Медиа', items: [
-		[FA.PLAY_PAUSE, 'Пауза / воспроизведение', '⏯'], [FA.NEXT_TRACK, 'Следующий трек', '⏭'], [FA.PREVIOUS_TRACK, 'Предыдущий трек', '⏮'],
-		[FA.STOP, 'Стоп', '⏹'], [FA.VOL_PLUS, 'Громче', '🔊'], [FA.VOL_MINUS, 'Тише', '🔉'], [FA.MUTE_UNMUTE, 'Без звука', '🔇'], [FA.MEDIA_PLAYER, 'Медиаплеер', '♫'],
+	{ id: 'media', n: t('Медиа'), items: [
+		[FA.PLAY_PAUSE, t('Пауза / воспроизведение'), '⏯'], [FA.NEXT_TRACK, t('Следующий трек'), '⏭'], [FA.PREVIOUS_TRACK, t('Предыдущий трек'), '⏮'],
+		[FA.STOP, t('Стоп'), '⏹'], [FA.VOL_PLUS, t('Громче'), '🔊'], [FA.VOL_MINUS, t('Тише'), '🔉'], [FA.MUTE_UNMUTE, t('Без звука'), '🔇'], [FA.MEDIA_PLAYER, t('Медиаплеер'), '♫'],
 	] },
-	{ id: 'sys', n: 'Система', items: [
-		[FA.OPEN_START_MENU, 'Меню «Пуск»', '⊞'], [FA.MY_COMPUTER, 'Этот компьютер', '🖥'], [FA.CALCULATOR, 'Калькулятор', '🧮'], [FA.EMAIL, 'Почта', '✉'],
-		[FA.BROWSER_HOME, 'Браузер: домой', '⌂'], [FA.BROWSER_BACKWARD, 'Браузер: назад', '‹'], [FA.BROWSER_FORWARD, 'Браузер: вперёд', '›'],
-		[FA.BROWSER_REFRESH, 'Браузер: обновить', '↻'], [FA.BROWSER_SEARCH, 'Браузер: поиск', '⌕'], [FA.BROWSER_FAVORITES, 'Браузер: избранное', '☆'], [FA.BROWSER_STOP, 'Браузер: стоп', '✕'],
+	{ id: 'sys', n: t('Система'), items: [
+		[FA.OPEN_START_MENU, t('Меню «Пуск»'), '⊞'], [FA.MY_COMPUTER, t('Этот компьютер'), '🖥'], [FA.CALCULATOR, t('Калькулятор'), '🧮'], [FA.EMAIL, t('Почта'), '✉'],
+		[FA.BROWSER_HOME, t('Браузер: домой'), '⌂'], [FA.BROWSER_BACKWARD, t('Браузер: назад'), '‹'], [FA.BROWSER_FORWARD, t('Браузер: вперёд'), '›'],
+		[FA.BROWSER_REFRESH, t('Браузер: обновить'), '↻'], [FA.BROWSER_SEARCH, t('Браузер: поиск'), '⌕'], [FA.BROWSER_FAVORITES, t('Браузер: избранное'), '☆'], [FA.BROWSER_STOP, t('Браузер: стоп'), '✕'],
 	] },
-	{ id: 'device', n: 'Устройство', items: [
-		[FA.PROFILE_CYCLE, 'Профиль по кругу', '①'], [FA.PROFILE_UP, 'Следующий профиль', '⇡'], [FA.PROFILE_DOWN, 'Предыдущий профиль', '⇣'],
-		[FA.POLLING_RATE_CYCLE, 'Частота опроса по кругу', '≋'], [FA.LIGHTING_MODE_CYCLE, 'Режим подсветки по кругу', '✺'], [FA.LED_TOGGLE, 'Вкл/выкл подсветку', '◐'],
+	{ id: 'device', n: t('Устройство'), items: [
+		[FA.PROFILE_CYCLE, t('Профиль по кругу'), '①'], [FA.PROFILE_UP, t('Следующий профиль'), '⇡'], [FA.PROFILE_DOWN, t('Предыдущий профиль'), '⇣'],
+		[FA.POLLING_RATE_CYCLE, t('Частота опроса по кругу'), '≋'], [FA.LIGHTING_MODE_CYCLE, t('Режим подсветки по кругу'), '✺'], [FA.LED_TOGGLE, t('Вкл/выкл подсветку'), '◐'],
 	] },
-	{ id: 'quick', n: 'Быстрые' },
-	{ id: 'launch', n: 'Запуск' },
-	{ id: 'keys', n: 'Клавиши' },
-	{ id: 'macro', n: 'Макрос' },
+	{ id: 'quick', n: t('Быстрые') },
+	{ id: 'launch', n: t('Запуск') },
+	{ id: 'keys', n: t('Клавиши') },
+	{ id: 'macro', n: t('Макрос') },
 ];
 // Windows shortcuts sent by the mouse itself (mods: 1 Ctrl, 2 Shift, 4 Alt, 8 Win; HID usages)
 const QUICK = [
-	[8, 0x0f, 'Заблокировать ПК', '🔒'], [8, 0x07, 'Показать рабочий стол', '▭'], [10, 0x16, 'Скриншот области', '✂'],
-	[4, 0x2b, 'Переключить окно (Alt+Tab)', '⇆'], [8, 0x2b, 'Все окна (Win+Tab)', '⊞'], [4, 0x3d, 'Закрыть окно (Alt+F4)', '✕'],
-	[1, 0x06, 'Копировать', '⧉'], [1, 0x19, 'Вставить', '📋'], [1, 0x1b, 'Вырезать', '✂'], [1, 0x1d, 'Отменить', '↶'], [1, 0x1c, 'Повторить', '↷'],
-	[8, 0x19, 'Буфер обмена (Win+V)', '📎'], [8, 0x08, 'Проводник', '📁'], [3, 0x29, 'Диспетчер задач', '📈'], [9, 0x07, 'Новый рабочий стол', '▣'],
-	[1, 0x17, 'Новая вкладка (Ctrl+T)', '+'], [1, 0x1a, 'Закрыть вкладку (Ctrl+W)', '−'], [3, 0x17, 'Вернуть вкладку', '↺'],
+	[8, 0x0f, t('Заблокировать ПК'), '🔒'], [8, 0x07, t('Показать рабочий стол'), '▭'], [10, 0x16, t('Скриншот области'), '✂'],
+	[4, 0x2b, t('Переключить окно (Alt+Tab)'), '⇆'], [8, 0x2b, t('Все окна (Win+Tab)'), '⊞'], [4, 0x3d, t('Закрыть окно (Alt+F4)'), '✕'],
+	[1, 0x06, t('Копировать'), '⧉'], [1, 0x19, t('Вставить'), '📋'], [1, 0x1b, t('Вырезать'), '✂'], [1, 0x1d, t('Отменить'), '↶'], [1, 0x1c, t('Повторить'), '↷'],
+	[8, 0x19, t('Буфер обмена (Win+V)'), '📎'], [8, 0x08, t('Проводник'), '📁'], [3, 0x29, t('Диспетчер задач'), '📈'], [9, 0x07, t('Новый рабочий стол'), '▣'],
+	[1, 0x17, t('Новая вкладка (Ctrl+T)'), '+'], [1, 0x1a, t('Закрыть вкладку (Ctrl+W)'), '−'], [3, 0x17, t('Вернуть вкладку'), '↺'],
 ];
 const quickName = (m, k) => QUICK.find(([qm, qk]) => qm === m && qk === k)?.[2];
 const launchMap = () => store.get('launch', {});
@@ -510,21 +533,21 @@ const ACTION_NAMES = Object.fromEntries(CATS.flatMap((c) => c.items ?? []).map((
 const macroBinds = () => store.get('macroBind', {});
 function actionLabel(slot, v) {
 	const [a, m, k] = v ?? [FA.DISABLE_BUTTON, 0, 0];
-	if (a === FA.KEYBOARD) { const q = quickName(m, k); return q ? `<b>${esc(q)}</b>` : `Клавиши: <b>${esc(comboLabel(m, k))}</b>`; }
-	if (a === FA.LAUNCH_PROGRAM) { const t = launchMap()[`${dev.state.profile}:${slot}`]; return `Запуск: <b>${esc(t ? shortTarget(t) : 'не выбрано')}</b>`; }
-	if (a === FA.CUSTOM_MACRO) { const mid = macroBinds()[`${dev.state.profile}:${slot}`]; const mm = store.get('macros', []).find((x) => x.id === mid); return `Макрос: <b>${esc(mm?.name ?? '№' + k)}</b>`; }
-	if (a === FA.MODE_KEY) return '<b>Переключение режима связи</b>';
-	return `<b>${ACTION_NAMES[a] ?? `Действие 0x${a.toString(16)}`}</b>`;
+	if (a === FA.KEYBOARD) { const q = quickName(m, k); return q ? `<b>${esc(q)}</b>` : `${t('Клавиши:')} <b>${esc(comboLabel(m, k))}</b>`; }
+	if (a === FA.LAUNCH_PROGRAM) { const t = launchMap()[`${dev.state.profile}:${slot}`]; return `${t('Запуск:')} <b>${esc(t ? shortTarget(t) : t('не выбрано'))}</b>`; }
+	if (a === FA.CUSTOM_MACRO) { const mid = macroBinds()[`${dev.state.profile}:${slot}`]; const mm = store.get('macros', []).find((x) => x.id === mid); return `${t('Макрос:')} <b>${esc(mm?.name ?? '№' + k)}</b>`; }
+	if (a === FA.MODE_KEY) return t('<b>Переключение режима связи</b>');
+	return `<b>${ACTION_NAMES[a] ?? t('Действие 0x{0}', a.toString(16))}</b>`;
 }
 
 let selBtn = 'forward';
 RENDER.buttons = (el) => {
 	const s = dev.state; if (!ready()) return;
-	el.innerHTML = `<div class="page-head"><div><h1>Кнопки</h1><p>Назначьте любой кнопке другое действие: медиа, сочетание клавиш, макрос, переключение профиля и многое другое.</p></div><button class="btn ghost sm" id="resetBtns">${ICON.refresh}Сбросить</button></div>
+	el.innerHTML = `<div class="page-head"><div><h1>${t('Кнопки')}</h1><p>${t('Назначьте любой кнопке другое действие: медиа, сочетание клавиш, макрос, переключение профиля и многое другое.')}</p></div><button class="btn ghost sm" id="resetBtns">${t('{0}Сбросить', ICON.refresh)}</button></div>
 	<div class="btn-layout stagger"><div class="glass lit btn-art"></div><div class="glass btn-list"></div></div>`;
 	const art = $('.btn-art', el);
 	art.innerHTML = `<div class="x11-wrap">${x11Svg({ interactive: true, led: s.light ? hex(s.light.rgb) : '#3ddcff', ledMode: s.light?.lightMode ?? 1 })}</div>
-		<button class="dpi-under part" data-b="dpi"><span class="tagbg2">6</span>Кнопка DPI <small>на нижней стороне</small></button>`;
+		<button class="dpi-under part" data-b="dpi"><span class="tagbg2">6</span>${t('Кнопка DPI')} <small>${t('на нижней стороне')}</small></button>`;
 	const list = $('.btn-list', el);
 	X11_BUTTONS.forEach((b, i) => {
 		const r = h(`<div class="btn-row ${b.id === selBtn ? 'sel' : ''}" data-b="${b.id}"><span class="no">${i + 1}</span><span>${b.name}</span><span class="act">${actionLabel(b.slot, s.slots[b.slot])}</span>${ICON.chev}</div>`);
@@ -533,7 +556,7 @@ RENDER.buttons = (el) => {
 	});
 	$$('.part, .tagg', art).forEach((p) => { p.onclick = () => { selectBtn(el, p.dataset.b); openActionPicker(X11_BUTTONS.find((x) => x.id === p.dataset.b)); }; p.onmouseenter = () => selectBtn(el, p.dataset.b); });
 	selectBtn(el, selBtn);
-	$('#resetBtns', el).onclick = async () => { if (await confirmSheet('Сбросить кнопки?', 'Все кнопки текущего профиля вернутся к заводским действиям.', 'Сбросить')) { dev.resetButtons(); RENDER.buttons(el); } };
+	$('#resetBtns', el).onclick = async () => { if (await confirmSheet(t('Сбросить кнопки?'), t('Все кнопки текущего профиля вернутся к заводским действиям.'), t('Сбросить'))) { dev.resetButtons(); RENDER.buttons(el); } };
 };
 function selectBtn(el, id) {
 	selBtn = id;
@@ -547,7 +570,7 @@ function openActionPicker(btn) {
 	const body = h(`<div><div class="cat-tabs"></div><div class="cat-body"></div></div>`);
 	const apply = (a, m = 0, k = 0) => {
 		if (btn.slot === 1 && a !== FA.LEFT_CLICK && !Object.values(dev.state.slots).some(([x], i) => x === FA.LEFT_CLICK && Number(Object.keys(dev.state.slots)[i]) !== 1)) {
-			toast('Сначала назначьте левый клик на другую кнопку, иначе мышью нельзя будет нажимать', true); return;
+			toast(t('Сначала назначьте левый клик на другую кнопку, иначе мышью нельзя будет нажимать'), true); return;
 		}
 		dev.setButton(btn.slot, a, m, k); close(); rerender(); toast(`${btn.name}: ${stripTags(actionLabel(btn.slot, [a, m, k]))}`);
 	};
@@ -568,25 +591,25 @@ function openActionPicker(btn) {
 				b.onclick = () => apply(FA.KEYBOARD, m, k); grid.appendChild(b);
 			}
 			cb.appendChild(grid);
-			cb.appendChild(h('<div class="hint" style="margin-top:12px">Сочетание выполняет сама мышь, поэтому работает даже без запущенной программы.</div>'));
+			cb.appendChild(h(t('<div class="hint" style="margin-top:12px">Сочетание выполняет сама мышь, поэтому работает даже без запущенной программы.</div>')));
 		} else if (cat === 'launch') {
 			const key = `${dev.state.profile}:${btn.slot}`;
 			let target = launchMap()[key] ?? '';
 			const box = h(`<div class="grid" style="gap:12px">
-				<div class="note"><span>🚀</span><span>Кнопка запустит программу, файл или сайт. Это делает AttackShark Control, поэтому программа должна работать (можно свёрнутой в трей).</span></div>
-				<div style="display:flex;gap:10px"><input class="textbox" style="flex:1" placeholder="C:\\Games\\game.exe или https://…" value="${esc(target)}"><button class="btn ghost">Обзор…</button></div>
-				<div><button class="btn primary">Назначить</button></div></div>`);
+				<div class="note"><span>🚀</span><span>${t('Кнопка запустит программу, файл или сайт. Это делает AttackShark Control, поэтому программа должна работать (можно свёрнутой в трей).')}</span></div>
+				<div style="display:flex;gap:10px"><input class="textbox" style="flex:1" placeholder="${t('C:\\\\Games\\\\game.exe или https://…')}" value="${esc(target)}"><button class="btn ghost">${t('Обзор…')}</button></div>
+				<div><button class="btn primary">${t('Назначить')}</button></div></div>`);
 			const inp = $('input', box); const [browse, ok] = $$('button', box);
 			browse.onclick = async () => { const p = await invoke('pick_program'); if (p) inp.value = p; };
 			ok.onclick = () => {
-				const t = inp.value.trim(); if (!t) return toast('Укажите программу или ссылку', true);
+				const t = inp.value.trim(); if (!t) return toast(t('Укажите программу или ссылку'), true);
 				const m = launchMap(); m[key] = t; store.set('launch', m);
 				apply(FA.LAUNCH_PROGRAM);
 			};
 			cb.appendChild(box);
 		} else if (cat === 'keys') {
 			let mods = cur[0] === FA.KEYBOARD ? cur[1] : 0; let key = cur[0] === FA.KEYBOARD ? cur[2] : 0;
-			const cap = h(`<div class="capture" tabindex="0"><div class="hint" style="margin:0">Нажмите сочетание клавиш, например Ctrl + C</div><div class="combo"></div><div class="hint" style="margin:0">Можно с Ctrl, Shift, Alt и Win</div></div>`);
+			const cap = h(`<div class="capture" tabindex="0"><div class="hint" style="margin:0">${t('Нажмите сочетание клавиш, например Ctrl + C')}</div><div class="combo"></div><div class="hint" style="margin:0">${t('Можно с Ctrl, Shift, Alt и Win')}</div></div>`);
 			const show = () => { $('.combo', cap).innerHTML = key || mods ? comboLabel(mods, key).split(' + ').map((p) => `<span class="kbd">${esc(p)}</span>`).join('') : '<span class="hint">…</span>'; };
 			cap.addEventListener('keydown', (e) => {
 				e.preventDefault(); e.stopPropagation();
@@ -594,15 +617,15 @@ function openActionPicker(btn) {
 				if (!isModifierCode(e.code)) { const u = codeToUsage(e.code); if (u) key = u; } else key = 0;
 				show(); ok.disabled = !key;
 			});
-			const ok = h(`<button class="btn primary" style="margin-top:14px" ${key ? '' : 'disabled'}>Назначить</button>`);
+			const ok = h(`<button class="btn primary" style="margin-top:14px" ${key ? '' : 'disabled'}>${t('Назначить')}</button>`);
 			ok.onclick = () => apply(FA.KEYBOARD, mods, key);
 			cb.append(cap, ok); show(); setTimeout(() => cap.focus(), 60);
 		} else if (cat === 'macro') {
 			const ms = store.get('macros', []);
-			if (!ms.length) { cb.appendChild(h(`<div class="empty">Макросов пока нет. Создайте его в разделе «Макросы».</div>`)); const b = h(`<button class="btn primary">Перейти к макросам</button>`); b.onclick = () => { close(); go('macros'); }; cb.appendChild(h('<div style="display:grid;place-items:center"></div>')).appendChild(b); return; }
+			if (!ms.length) { cb.appendChild(h(`<div class="empty">${t('Макросов пока нет. Создайте его в разделе «Макросы».')}</div>`)); const b = h(`<button class="btn primary">${t('Перейти к макросам')}</button>`); b.onclick = () => { close(); go('macros'); }; cb.appendChild(h('<div style="display:grid;place-items:center"></div>')).appendChild(b); return; }
 			const grid = h('<div class="actions-grid"></div>');
 			for (const m of ms) {
-				const b = h(`<button class="action"><span class="ic">⌨</span><span>${esc(m.name)}<br><small class="hint">${m.actions.length} событий</small></span></button>`);
+				const b = h(`<button class="action"><span class="ic">⌨</span><span>${esc(m.name)}<br><small class="hint">${t('{0} событий', m.actions.length)}</small></span></button>`);
 				b.onclick = async () => { close(); await writeMacroTo(m, btn); };
 				grid.appendChild(b);
 			}
@@ -620,8 +643,8 @@ async function writeMacroTo(m, btn) {
 	try {
 		await dev.writeMacro(btn.slot, m);
 		const b = macroBinds(); b[`${dev.state.profile}:${btn.slot}`] = m.id; store.set('macroBind', b);
-		toast(`Макрос «${m.name}» записан на «${btn.name}»`); rerender();
-	} catch (e) { toast('Не удалось записать макрос: ' + (e?.message ?? e), true); }
+		toast(t('Макрос «{0}» записан на «{1}»', m.name, btn.name)); rerender();
+	} catch (e) { toast(('' + t('Не удалось записать макрос:') + ' ') + (e?.message ?? e), true); }
 }
 
 /* ============================== MACROS ============================== */
@@ -632,43 +655,43 @@ RENDER.macros = (el) => {
 	const ms = store.get('macros', []);
 	if (!macroSel && ms[0]) macroSel = ms[0].id;
 	const m = ms.find((x) => x.id === macroSel);
-	el.innerHTML = `<div class="page-head"><div><h1>Макросы</h1><p>Запишите последовательность нажатий с задержками и повесьте её на любую кнопку мыши. Макрос выполняется самой мышью, программа для этого не нужна.</p></div><button class="btn primary sm" id="newMacro">${ICON.plus}Новый макрос</button></div>
+	el.innerHTML = `<div class="page-head"><div><h1>${t('Макросы')}</h1><p>${t('Запишите последовательность нажатий с задержками и повесьте её на любую кнопку мыши. Макрос выполняется самой мышью, программа для этого не нужна.')}</p></div><button class="btn primary sm" id="newMacro">${t('{0}Новый макрос', ICON.plus)}</button></div>
 	<div class="macro-layout stagger"><div class="glass macro-list"></div><div class="glass lit card macro-edit"></div></div>`;
 	const list = $('.macro-list', el);
-	if (!ms.length) list.appendChild(h('<div class="empty">Пока пусто</div>'));
+	if (!ms.length) list.appendChild(h(t('<div class="empty">Пока пусто</div>')));
 	for (const x of ms) {
 		const it = h(`<div class="macro-item ${x.id === macroSel ? 'sel' : ''}"><span>${esc(x.name)}</span><small>${x.actions.length}</small></div>`);
 		it.onclick = () => { stopRec(); macroSel = x.id; RENDER.macros(el); el.classList.remove('enter'); };
 		list.appendChild(it);
 	}
 	$('#newMacro', el).onclick = () => {
-		const id = Date.now().toString(36); ms.push({ id, name: `Макрос ${ms.length + 1}`, type: MacroType.FIXED_LOOP, loops: 1, actions: [] });
+		const id = Date.now().toString(36); ms.push({ id, name: t('Макрос {0}', ms.length + 1), type: MacroType.FIXED_LOOP, loops: 1, actions: [] });
 		store.set('macros', ms); macroSel = id; RENDER.macros(el); el.classList.remove('enter');
 	};
 	const ed = $('.macro-edit', el);
-	if (!m) { ed.appendChild(h('<div class="empty" style="padding:60px 20px">Создайте макрос, чтобы начать запись</div>')); return; }
+	if (!m) { ed.appendChild(h(t('<div class="empty" style="padding:60px 20px">Создайте макрос, чтобы начать запись</div>'))); return; }
 	const save = () => store.set('macros', ms);
 
-	ed.appendChild(h(`<div class="card-row" style="margin-bottom:14px"><input class="textbox" id="mName" maxlength="20" style="flex:1" value="${esc(m.name)}"><button class="icon-btn" id="mDel" title="Удалить">${ICON.trash}</button></div>`));
-	$('#mName', ed).oninput = (e) => { m.name = e.target.value || 'Макрос'; save(); };
-	$('#mDel', ed).onclick = async () => { if (await confirmSheet('Удалить макрос?', `«${esc(m.name)}» будет удалён из списка. Если он уже записан на кнопку, там он останется до переназначения.`, 'Удалить', true)) { ms.splice(ms.indexOf(m), 1); save(); macroSel = null; RENDER.macros(el); } };
+	ed.appendChild(h(`<div class="card-row" style="margin-bottom:14px"><input class="textbox" id="mName" maxlength="20" style="flex:1" value="${esc(m.name)}"><button class="icon-btn" id="mDel" title="${t('Удалить')}">${ICON.trash}</button></div>`));
+	$('#mName', ed).oninput = (e) => { m.name = e.target.value || t('Макрос'); save(); };
+	$('#mDel', ed).onclick = async () => { if (await confirmSheet(t('Удалить макрос?'), t('«{0}» будет удалён из списка. Если он уже записан на кнопку, там он останется до переназначения.', esc(m.name)), t('Удалить'), true)) { ms.splice(ms.indexOf(m), 1); save(); macroSel = null; RENDER.macros(el); } };
 
-	const rec = h(`<div class="card-row" style="border:0;padding:0;margin:0 0 12px"><div><div class="label">Запись</div><div class="hint">Нажимайте клавиши или кнопки мыши в поле ниже. Паузы между нажатиями запоминаются.</div></div><button class="btn ${recording ? 'primary rec-btn recording' : 'primary rec-btn'}" id="recBtn">${recording ? '■ Остановить' : '● Записать'}</button></div>`);
+	const rec = h(`<div class="card-row" style="border:0;padding:0;margin:0 0 12px"><div><div class="label">${t('Запись')}</div><div class="hint">${t('Нажимайте клавиши или кнопки мыши в поле ниже. Паузы между нажатиями запоминаются.')}</div></div><button class="btn ${recording ? 'primary rec-btn recording' : 'primary rec-btn'}" id="recBtn">${recording ? t('■ Остановить') : t('● Записать')}</button></div>`);
 	ed.appendChild(rec);
 	const tl = h(`<div class="timeline" tabindex="0"></div>`);
 	ed.appendChild(tl);
 	const drawTl = () => {
 		tl.innerHTML = '';
-		if (!m.actions.length) tl.appendChild(h(`<div class="empty">${recording ? 'Нажимайте клавиши…' : 'Событий нет'}</div>`));
+		if (!m.actions.length) tl.appendChild(h(`<div class="empty">${recording ? t('Нажимайте клавиши…') : t('Событий нет')}</div>`));
 		m.actions.forEach((a, i) => {
-			const ev = h(`<span class="ev ${a.down ? 'down' : 'up'}"><span class="arrow">${a.down ? '▼' : '▲'}</span>${esc(evName(a.code))}<input class="num" value="${a.delay}" title="Пауза после, мс"><button class="x">✕</button></span>`);
+			const ev = h(`<span class="ev ${a.down ? 'down' : 'up'}"><span class="arrow">${a.down ? '▼' : '▲'}</span>${esc(evName(a.code))}<input class="num" value="${a.delay}" title="${t('Пауза после, мс')}"><button class="x">✕</button></span>`);
 			$('input', ev).onchange = (e) => { a.delay = Math.max(10, Math.min(50000, Math.round((Number(e.target.value) || 10) / 10) * 10)); e.target.value = a.delay; save(); bytes(); };
 			$('.x', ev).onclick = () => { m.actions.splice(i, 1); save(); drawTl(); bytes(); };
 			tl.appendChild(ev);
 		});
 	};
 	const info = h(`<div class="hint" style="margin-top:8px"></div>`); ed.appendChild(info);
-	const bytes = () => { const b = macroBytes(m); info.innerHTML = `Память макроса: <b class="num" style="color:${b > 100 ? '#ff5d6c' : 'var(--text)'}">${b}</b> из 100 байт · задержки в мс, шаг 10 мс`; };
+	const bytes = () => { const b = macroBytes(m); info.innerHTML = `${t('Память макроса:')} <b class="num" style="color:${b > 100 ? '#ff5d6c' : 'var(--text)'}">${b}</b> ${t('из 100 байт · задержки в мс, шаг 10 мс')}`; };
 	drawTl(); bytes();
 
 	$('#recBtn', ed).onclick = () => {
@@ -689,25 +712,25 @@ RENDER.macros = (el) => {
 		window.addEventListener('keydown', kd, true); window.addEventListener('keyup', ku, true);
 		window.addEventListener('mousedown', md, true); window.addEventListener('mouseup', mu, true); window.addEventListener('contextmenu', cm, true);
 		recording = () => { ['keydown', 'keyup', 'mousedown', 'mouseup', 'contextmenu'].forEach((t, i) => window.removeEventListener(t, [kd, ku, md, mu, cm][i], true)); };
-		const b = $('#recBtn', ed); b.classList.add('recording'); b.textContent = '■ Остановить'; drawTl(); tl.focus();
+		const b = $('#recBtn', ed); b.classList.add('recording'); b.textContent = t('■ Остановить'); drawTl(); tl.focus();
 	};
 
-	const mode = h(`<div class="card-row"><div><div class="label">Режим повтора</div></div></div>`);
-	const loops = h(`<input class="numbox" style="width:72px" value="${m.loops}" title="Сколько раз">`);
+	const mode = h(`<div class="card-row"><div><div class="label">${t('Режим повтора')}</div></div></div>`);
+	const loops = h(`<input class="numbox" style="width:72px" value="${m.loops}" title="${t('Сколько раз')}">`);
 	loops.onchange = () => { m.loops = Math.max(1, Math.min(255, Number(loops.value) || 1)); loops.value = m.loops; save(); };
-	const modeSeg = seg([{ v: MacroType.FIXED_LOOP, label: 'N раз' }, { v: MacroType.UNTIL_KEY_PRESS, label: 'До любого нажатия' }, { v: MacroType.WHILE_PRESSED, label: 'Пока кнопка зажата' }], m.type, (v) => { m.type = v; save(); loops.style.visibility = v === MacroType.FIXED_LOOP ? 'visible' : 'hidden'; });
+	const modeSeg = seg([{ v: MacroType.FIXED_LOOP, label: t('N раз') }, { v: MacroType.UNTIL_KEY_PRESS, label: t('До любого нажатия') }, { v: MacroType.WHILE_PRESSED, label: t('Пока кнопка зажата') }], m.type, (v) => { m.type = v; save(); loops.style.visibility = v === MacroType.FIXED_LOOP ? 'visible' : 'hidden'; });
 	loops.style.visibility = m.type === MacroType.FIXED_LOOP ? 'visible' : 'hidden';
 	const ctl = h('<div style="display:flex;gap:10px;align-items:center"></div>'); ctl.append(modeSeg, loops); mode.appendChild(ctl);
 	ed.appendChild(mode);
 
-	const assign = h(`<div class="card-row"><div><div class="label">Назначить на кнопку</div><div class="hint">Макрос запишется в память мыши для текущего профиля</div></div></div>`);
+	const assign = h(`<div class="card-row"><div><div class="label">${t('Назначить на кнопку')}</div><div class="hint">${t('Макрос запишется в память мыши для текущего профиля')}</div></div></div>`);
 	const sel = h(`<select class="textbox">${X11_BUTTONS.filter((b) => b.id !== 'left').map((b) => `<option value="${b.id}">${b.name}</option>`).join('')}</select>`);
 	sel.value = 'forward';
-	const wr = h(`<button class="btn primary">${ICON.down}Записать в мышь</button>`);
+	const wr = h(`<button class="btn primary">${t('{0}Записать в мышь', ICON.down)}</button>`);
 	wr.onclick = async () => {
-		if (!m.actions.length) return toast('Сначала запишите действия', true);
-		if (macroBytes(m) > 100) return toast('Макрос не помещается в память мыши: сократите его', true);
-		if (!dev.state.connected) return toast('Мышь не подключена', true);
+		if (!m.actions.length) return toast(t('Сначала запишите действия'), true);
+		if (macroBytes(m) > 100) return toast(t('Макрос не помещается в память мыши: сократите его'), true);
+		if (!dev.state.connected) return toast(t('Мышь не подключена'), true);
 		wr.disabled = true; await writeMacroTo(m, X11_BUTTONS.find((b) => b.id === sel.value)); wr.disabled = false;
 	};
 	const ac = h('<div style="display:flex;gap:10px"></div>'); ac.append(sel, wr); assign.appendChild(ac);
@@ -719,9 +742,9 @@ function stopRec() { if (recording) { recording(); recording = null; } }
 RENDER.light = (el) => {
 	const L = dev.state.light; if (!ready()) return;
 	const usesColor = [1, 2].includes(L.lightMode);
-	el.innerHTML = `<div class="page-head"><div><h1>Подсветка</h1><p>Режим, цвет, яркость и скорость эффектов светодиода.</p></div></div><div class="stagger grid"></div>`;
+	el.innerHTML = `<div class="page-head"><div><h1>${t('Подсветка')}</h1><p>${t('Режим, цвет, яркость и скорость эффектов светодиода.')}</p></div></div><div class="stagger grid"></div>`;
 	const g = $('.grid', el);
-	const mc = card(`<h3>Режим</h3><p class="sub">Режимы «по DPI» используют цвета ступеней из раздела DPI</p><div class="modes"></div>`);
+	const mc = card(`<h3>${t('Режим')}</h3><p class="sub">${t('Режимы «по DPI» используют цвета ступеней из раздела DPI')}</p><div class="modes"></div>`);
 	const lc = hex(L.rgb);
 	for (const m of LIGHT_MODES) {
 		const b = h(`<button class="mode ${L.lightMode === m.v ? 'sel' : ''}" style="--lc:${lc}"><span class="pv pv-${m.pv}"></span><span class="nm">${m.n}</span></button>`);
@@ -730,47 +753,47 @@ RENDER.light = (el) => {
 	}
 	g.appendChild(mc);
 
-	const cc = card(`<h3>Цвет</h3><p class="sub">${usesColor ? 'Для статичного режима и дыхания' : 'В текущем режиме цвет задаётся автоматически'}</p><div class="swatches"></div>`);
+	const cc = card(`<h3>${t('Цвет')}</h3><p class="sub">${usesColor ? t('Для статичного режима и дыхания') : t('В текущем режиме цвет задаётся автоматически')}</p><div class="swatches"></div>`);
 	const sw = $('.swatches', cc);
 	for (const c of PRESETS) {
 		const b = h(`<button class="swatch ${c === lc ? 'sel' : ''}" style="--c:${c}"></button>`);
 		b.onclick = () => { dev.setLightColor(fromHex(c)); RENDER.light(el); el.classList.remove('enter'); };
 		sw.appendChild(b);
 	}
-	const cus = h(`<button class="swatch custom" title="Свой цвет"></button>`);
+	const cus = h(`<button class="swatch custom" title="${t('Свой цвет')}"></button>`);
 	cus.onclick = () => pickColor(lc, (x) => { dev.setLightColor(fromHex(x)); $$('.mode', el).forEach((m) => m.style.setProperty('--lc', x)); });
 	sw.appendChild(cus);
 	if (!usesColor) cc.style.opacity = 0.55;
 	g.appendChild(cc);
 
-	const bc = card(`<h3>Яркость и скорость</h3>`);
-	bc.appendChild(row('Яркость', '', range({ min: 1, max: 8, value: L.brightnessLevel, fmt: (v) => `${v} / 8`, onChange: (v) => dev.setBrightness(v) })));
+	const bc = card(`<h3>${t('Яркость и скорость')}</h3>`);
+	bc.appendChild(row(t('Яркость'), '', range({ min: 1, max: 8, value: L.brightnessLevel, fmt: (v) => `${v} / 8`, onChange: (v) => dev.setBrightness(v) })));
 	bc.lastElementChild.lastElementChild.style.flex = '0 0 60%';
-	bc.appendChild(row('Скорость эффекта', 'Для дыхания, неона и цветного дыхания', seg([1, 2, 3, 4, 5].map((v) => ({ v, label: ['Очень медл.', 'Медленно', 'Норма', 'Быстро', 'Очень быстро'][v - 1] })), L.ledSpeed, (v) => dev.setLedSpeed(v))));
+	bc.appendChild(row(t('Скорость эффекта'), t('Для дыхания, неона и цветного дыхания'), seg([1, 2, 3, 4, 5].map((v) => ({ v, label: [t('Очень медл.'), t('Медленно'), t('Норма'), t('Быстро'), t('Очень быстро')][v - 1] })), L.ledSpeed, (v) => dev.setLedSpeed(v))));
 	g.appendChild(bc);
 };
 
 /* ============================== POWER ============================== */
-const fmtMin = (v) => (v < 1 ? '30 сек' : Number.isInteger(v) ? `${v} мин` : `${Math.floor(v)},5 мин`);
+const fmtMin = (v) => (v < 1 ? t('30 сек') : Number.isInteger(v) ? t('{0} мин', v) : t('{0},5 мин', Math.floor(v)));
 RENDER.power = (el) => {
 	const s = dev.state; if (!ready()) return;
-	el.innerHTML = `<div class="page-head"><div><h1>Питание</h1><p>Батарея и таймеры сна. Короткий сон экономит заряд, мышь просыпается от первого движения.</p></div></div><div class="stagger grid"></div>`;
+	el.innerHTML = `<div class="page-head"><div><h1>${t('Питание')}</h1><p>${t('Батарея и таймеры сна. Короткий сон экономит заряд, мышь просыпается от первого движения.')}</p></div></div><div class="stagger grid"></div>`;
 	const g = $('.grid', el);
 	const top = h(`<div class="grid g2"></div>`);
-	top.appendChild(h(`<div class="glass lit battery-card" style="min-height:250px">${batteryRing(190)}<div class="kicker">Заряд батареи</div></div>`));
-	const tips = card(`<h3>${ICON.bolt.replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:#3dffa8;stroke-width:2"')}Как это работает</h3><p class="sub" style="margin-top:8px">Заряд приходит от самой мыши, обычно раз в несколько минут. Сразу после подключения мышь иногда показывает 100%, точное значение придёт следом.</p><p class="sub">Через кабель или на зарядной станции мышь всегда в режиме зарядки, а процент показывает последнее измерение.</p><p class="sub" style="margin:0">Сон и глубокий сон влияют только на работу от батареи.</p>`);
+	top.appendChild(h(`<div class="glass lit battery-card" style="min-height:250px">${batteryRing(190)}<div class="kicker">${t('Заряд батареи')}</div></div>`));
+	const tips = card(`<h3>${t('{0}Как это работает', ICON.bolt.replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:#3dffa8;stroke-width:2"'))}</h3><p class="sub" style="margin-top:8px">${t('Заряд приходит от самой мыши, обычно раз в несколько минут. Сразу после подключения мышь иногда показывает 100%, точное значение придёт следом.')}</p><p class="sub">${t('Через кабель или на зарядной станции мышь всегда в режиме зарядки, а процент показывает последнее измерение.')}</p><p class="sub" style="margin:0">${t('Сон и глубокий сон влияют только на работу от батареи.')}</p>`);
 	top.appendChild(tips);
 	g.appendChild(top);
 	const fc = batteryForecast();
-	const hc = card(`<h3>История заряда</h3><p class="sub">${fc ? `При текущем темпе (${fc.rate.toFixed(1)}% в час) заряда хватит примерно на <b style="color:var(--text)">${fc.left >= 1 ? Math.round(fc.left) + ' ч' : Math.round(fc.left * 60) + ' мин'}</b>.` : 'Прогноз появится после получаса работы от батареи.'}</p>${batterySpark()}`);
+	const hc = card(`<h3>${t('История заряда')}</h3><p class="sub">${fc ? `${t('При текущем темпе ({0}% в час) заряда хватит примерно на', fc.rate.toFixed(1))} <b style="color:var(--text)">${fc.left >= 1 ? Math.round(fc.left) + (' ' + t('ч') + '') : Math.round(fc.left * 60) + (' ' + t('мин') + '')}</b>.` : t('Прогноз появится после получаса работы от батареи.')}</p>${batterySpark()}`);
 	g.appendChild(hc);
-	const tc = card(`<h3>Таймеры сна</h3>`);
-	tc.appendChild(row('Переход в сон', 'Через сколько минут бездействия погаснет подсветка и снизится опрос', range({ min: 0.5, max: 30, step: 0.5, value: s.light.sleepTime, fmt: fmtMin, onChange: (v) => dev.setSleep(v) })));
-	tc.appendChild(row('Глубокий сон', 'Через сколько минут мышь почти полностью отключится', range({ min: 1, max: 60, step: 1, value: s.light.deepSleepTime, fmt: (v) => `${v} мин`, onChange: (v) => dev.setDeepSleep(v) })));
+	const tc = card(`<h3>${t('Таймеры сна')}</h3>`);
+	tc.appendChild(row(t('Переход в сон'), t('Через сколько минут бездействия погаснет подсветка и снизится опрос'), range({ min: 0.5, max: 30, step: 0.5, value: s.light.sleepTime, fmt: fmtMin, onChange: (v) => dev.setSleep(v) })));
+	tc.appendChild(row(t('Глубокий сон'), t('Через сколько минут мышь почти полностью отключится'), range({ min: 1, max: 60, step: 1, value: s.light.deepSleepTime, fmt: (v) => t('{0} мин', v), onChange: (v) => dev.setDeepSleep(v) })));
 	$$('.card-row > .range-row', tc).forEach((r) => (r.style.flex = '0 0 52%'));
 	g.appendChild(tc);
-	const nc = card(`<h3>Уведомления</h3>`);
-	nc.appendChild(row('Предупреждать о низком заряде', 'Уведомление Windows при 20%, 10% и 5%', toggle(store.get('battNotify', true), (v) => store.set('battNotify', v))));
+	const nc = card(`<h3>${t('Уведомления')}</h3>`);
+	nc.appendChild(row(t('Предупреждать о низком заряде'), t('Уведомление Windows при 20%, 10% и 5%'), toggle(store.get('battNotify', true), (v) => store.set('battNotify', v))));
 	g.appendChild(nc);
 	animateRings(el);
 };
@@ -778,71 +801,110 @@ RENDER.power = (el) => {
 /* ============================== SETTINGS ============================== */
 let appVersion = '0.1.0';
 let updateInfo = null;
+function appearanceCard() {
+	const L = look();
+	const c = card(`<h3>${t('Оформление')}</h3>`);
+	c.appendChild(row(t('Тема'), t('Светлая, тёмная или как в Windows'), seg([
+		{ v: 'dark', label: t('Тёмная') }, { v: 'light', label: t('Светлая') }, { v: 'system', label: t('Системная') },
+	], L.theme, (v) => setLook({ theme: v }))));
+	const pct = (v) => Math.round(v) + '%';
+	c.appendChild(row(t('Размытие стекла'), t('Насколько сильно карточки размывают фон под собой'), range({ min: 0, max: 200, step: 5, value: L.blur, fmt: pct, onInput: (v) => setLook({ blur: v }) })));
+	c.appendChild(row(t('Плотность стекла'), t('Меньше — карточки прозрачнее, больше — плотнее'), range({ min: 30, max: 250, step: 5, value: L.glass, fmt: pct, onInput: (v) => setLook({ glass: v }) })));
+	c.appendChild(row(t('Непрозрачность окна'), t('Ниже 100% сквозь окно виден рабочий стол'), range({ min: 60, max: 100, step: 1, value: L.win, fmt: pct, onInput: (v) => setLook({ win: v }) })));
+	c.appendChild(row(t('Яркость бликов'), t('Насколько заметны цветные пятна на фоне'), range({ min: 0, max: 150, step: 5, value: L.glow, fmt: pct, onInput: (v) => setLook({ glow: v }) })));
+	const modes = [['flow', t('Течение')], ['aurora', t('Сияние')], ['pulse', t('Пульс')], ['orbit', t('Орбита')], ['calm', t('Статичный')], ['off', t('Без бликов')]];
+	const box = h(`<div class="appearance-modes"></div>`);
+	for (const [v, n] of modes) {
+		const b = h(`<button class="bgm ${v} ${L.bg === v ? 'active' : ''}"><i class="p1"></i><i class="p2"></i><i class="p3"></i><span>${n}</span></button>`);
+		b.onclick = () => { setLook({ bg: v }); box.querySelectorAll('.bgm').forEach((x) => x.classList.toggle('active', x === b)); };
+		box.appendChild(b);
+	}
+	const lbl = h(`<div class="label" style="margin:14px 0 10px">${t('Анимация фона')}</div>`);
+	c.appendChild(lbl); c.appendChild(box);
+	const reset = h(`<button class="btn sm" style="margin-top:14px">${t('Сбросить оформление')}</button>`);
+	reset.onclick = () => { store.set('look', {}); applyLook(); { const pg = $('#page-settings'); RENDER.settings(pg); pg.classList.remove('enter'); } };
+	c.appendChild(reset);
+	return c;
+}
+
 RENDER.settings = async (el) => {
-	el.innerHTML = `<div class="page-head"><div><h1>Настройки</h1><p>Поведение программы, обновления и профили.</p></div></div><div class="stagger grid"></div>`;
+	el.innerHTML = `<div class="page-head"><div><h1>${t('Настройки')}</h1><p>${t('Поведение программы, обновления и профили.')}</p></div></div><div class="stagger grid"></div>`;
 	const g = $('.grid', el);
-	const app = card(`<h3>Программа</h3>`);
+	const app = card(`<h3>${t('Программа')}</h3>`);
 	const auto = await invoke('autostart_get').catch(() => false);
-	app.appendChild(row('Запускать вместе с Windows', 'Программа стартует свёрнутой в трей и показывает заряд', toggle(!!auto, async (v) => { try { await invoke('autostart_set', { enabled: v }); } catch { toast('Не удалось изменить автозапуск', true); } })));
-	app.appendChild(row('Показывать DPI на экране', 'Стеклянная плашка поверх игр при смене DPI или профиля кнопкой мыши', toggle(store.get('osd', true), (v) => store.set('osd', v))));
-	app.appendChild(row('Сворачивать в трей при закрытии', 'Крестик скрывает окно. Полностью закрыть можно из меню в трее.', toggle(store.get('closeToTray', true), (v) => { store.set('closeToTray', v); invoke('set_close_to_tray', { enabled: v }); })));
+	app.appendChild(row(t('Запускать вместе с Windows'), t('Программа стартует свёрнутой в трей и показывает заряд'), toggle(!!auto, async (v) => { try { await invoke('autostart_set', { enabled: v }); } catch { toast(t('Не удалось изменить автозапуск'), true); } })));
+	app.appendChild(row(t('Показывать DPI на экране'), t('Стеклянная плашка поверх игр при смене DPI или профиля кнопкой мыши'), toggle(store.get('osd', true), (v) => store.set('osd', v))));
+	app.appendChild(row(t('Сворачивать в трей при закрытии'), t('Крестик скрывает окно. Полностью закрыть можно из меню в трее.'), toggle(store.get('closeToTray', true), (v) => { store.set('closeToTray', v); invoke('set_close_to_tray', { enabled: v }); })));
 	g.appendChild(app);
 
-	const look = card(`<h3>Внешний вид устройств</h3><p class="sub">Выберите расцветку, чтобы мышь и клавиатура в программе выглядели как ваши.</p>`);
-	look.appendChild(row('Мышь X11', '', seg(MOUSE_SKINS.map(([v, l]) => ({ v, label: l })), mouseColor(), (v) => store.set('mouseColor', v))));
-	look.appendChild(row('Клавиатура X68HE', '', seg(KB_SKINS.map(([v, l]) => ({ v, label: l })), store.get('kbColor', 'light'), (v) => store.set('kbColor', v))));
-	g.appendChild(look);
+	const lc = card(`<h3>${t('Язык')}${lang === 'en' ? '' : ' · Language'}</h3>`);
+	const sel = h(`<select class="textbox" style="min-width:200px">${LANGS.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join('')}</select>`);
+	sel.onchange = () => { setLang(sel.value); location.reload(); };
+	lc.appendChild(row(t('Язык интерфейса'), t('Программа перезапустит окно'), sel));
+	g.appendChild(lc);
 
-	const up = card(`<h3>Обновления</h3><p class="sub">Новые версии публикуются на GitHub. Программа проверяет их при запуске.</p>`);
-	const urow = h(`<div class="card-row" style="border:0;padding:0;margin:0"><div><div class="label">Версия <span class="num">${appVersion}</span></div><div class="hint" id="updText">${updateInfo ? (updateInfo.newer ? `Доступна версия ${updateInfo.version}` : 'У вас последняя версия') : 'Ещё не проверялось'}</div></div></div>`);
-	const chk = h(`<button class="btn ghost sm">${ICON.refresh}Проверить</button>`);
+	g.appendChild(appearanceCard());
+
+	const skinCard = card(`<h3>${t('Внешний вид устройств')}</h3><p class="sub">${t('Выберите расцветку, чтобы мышь и клавиатура в программе выглядели как ваши.')}</p>`);
+	skinCard.appendChild(row(t('Мышь X11'), '', seg(MOUSE_SKINS.map(([v, l]) => ({ v, label: l })), mouseColor(), (v) => store.set('mouseColor', v))));
+	skinCard.appendChild(row(t('Клавиатура X68HE'), '', seg(KB_SKINS.map(([v, l]) => ({ v, label: l })), store.get('kbColor', 'light'), (v) => store.set('kbColor', v))));
+	g.appendChild(skinCard);
+
+	const up = card(`<h3>${t('Обновления')}</h3><p class="sub">${t('Новые версии публикуются на GitHub. Программа проверяет их при запуске.')}</p>`);
+	const urow = h(`<div class="card-row" style="border:0;padding:0;margin:0"><div><div class="label">${t('Версия')} <span class="num">${appVersion}</span></div><div class="hint" id="updText">${updateInfo ? (updateInfo.newer ? t('Доступна версия {0}', updateInfo.version) : t('У вас последняя версия')) : t('Ещё не проверялось')}</div></div></div>`);
+	const chk = h(`<button class="btn ghost sm">${t('{0}Проверить', ICON.refresh)}</button>`);
 	chk.onclick = async () => { chk.disabled = true; await checkUpdates(true); chk.disabled = false; RENDER.settings(el); el.classList.remove('enter'); };
 	urow.appendChild(chk); up.appendChild(urow);
 	if (updateInfo?.newer) {
-		const box = h(`<div class="update-box"><div style="flex:1"><div class="label">Вышла версия ${esc(updateInfo.version)}</div><div class="hint">${esc((updateInfo.notes || '').slice(0, 160))}</div></div></div>`);
-		const dl = h(`<button class="btn primary sm">${ICON.down}Скачать</button>`);
-		dl.onclick = () => invoke('open_url', { url: updateInfo.url });
+		const box = h(`<div class="update-box"><div style="flex:1"><div class="label">${t('Вышла версия {0}', esc(updateInfo.version))}</div><div class="hint">${esc((updateInfo.notes || '').slice(0, 160))}</div></div></div>`);
+		const dl = h(`<button class="btn primary sm">${ICON.down}${t('Обновить')}</button>`);
+		dl.onclick = async () => {
+			if (!/\.exe$/i.test(updateInfo.url)) return invoke('open_url', { url: updateInfo.url });
+			dl.disabled = true; dl.textContent = t('Скачиваем и устанавливаем…');
+			try { await invoke('update_install', { url: updateInfo.url }); }
+			catch (e) { toast(t('Не удалось обновить: {0}', tMaybe(String(e))), true); dl.disabled = false; dl.textContent = t('Обновить'); }
+		};
 		box.appendChild(dl); up.appendChild(box);
 	}
-	up.appendChild(h(`<div class="note" style="margin-top:14px"><span>🛡️</span><span><b>Прошивка мыши не обновляется.</b> Производитель не публикует прошивки, а принудительный вход в загрузчик может превратить мышь в кирпич, поэтому такие команды в программе заблокированы.</span></div>`));
+	up.appendChild(h(`<div class="note" style="margin-top:14px"><span>🛡️</span><span><b>${t('Прошивка мыши не обновляется.')}</b> ${t('Производитель не публикует прошивки, а принудительный вход в загрузчик может превратить мышь в кирпич, поэтому такие команды в программе заблокированы.')}</span></div>`));
 	g.appendChild(up);
 
 	if (dev.state.connected) {
-		const pc = card(`<h3>Профили</h3><p class="sub">Мышь хранит до 5 профилей со своими DPI, кнопками и подсветкой</p>`);
-		pc.appendChild(row('Профилей в цикле', 'Сколько профилей перебирает действие «Профиль по кругу»', seg([1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) })), dev.state.profileCount, async (v) => { dev.state.profileCount = v; try { await dev.switchProfile(dev.state.profile); } catch { toast('Не удалось сохранить', true); } })));
-		const rb = h(`<button class="btn danger sm">Сбросить профиль ${dev.state.profile}</button>`);
-		rb.onclick = async () => { if (await confirmSheet(`Сбросить профиль ${dev.state.profile}?`, 'DPI, частота опроса, кнопки и подсветка этого профиля вернутся к заводским значениям.', 'Сбросить', true)) { await dev.resetProfile(); toast('Профиль сброшен'); } };
-		pc.appendChild(row('Заводские настройки', 'Только для текущего профиля', rb));
+		const pc = card(`<h3>${t('Профили')}</h3><p class="sub">${t('Мышь хранит до 5 профилей со своими DPI, кнопками и подсветкой')}</p>`);
+		pc.appendChild(row(t('Профилей в цикле'), t('Сколько профилей перебирает действие «Профиль по кругу»'), seg([1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) })), dev.state.profileCount, async (v) => { dev.state.profileCount = v; try { await dev.switchProfile(dev.state.profile); } catch { toast(t('Не удалось сохранить'), true); } })));
+		const rb = h(`<button class="btn danger sm">${t('Сбросить профиль {0}', dev.state.profile)}</button>`);
+		rb.onclick = async () => { if (await confirmSheet(t('Сбросить профиль {0}?', dev.state.profile), t('DPI, частота опроса, кнопки и подсветка этого профиля вернутся к заводским значениям.'), t('Сбросить'), true)) { await dev.resetProfile(); toast(t('Профиль сброшен')); } };
+		pc.appendChild(row(t('Заводские настройки'), t('Только для текущего профиля'), rb));
 		const io = h('<div style="display:flex;gap:8px"></div>');
-		const exp = h(`<button class="btn ghost sm">${ICON.down}Экспорт</button>`); const imp = h(`<button class="btn ghost sm">Импорт…</button>`);
+		const exp = h(`<button class="btn ghost sm">${t('{0}Экспорт', ICON.down)}</button>`); const imp = h(`<button class="btn ghost sm">${t('Импорт…')}</button>`);
 		exp.onclick = async () => {
 			const data = JSON.stringify(dev.exportProfile(), null, 2);
-			if (!isTauri) return toast('Экспорт доступен в установленной программе', true);
-			try { if (await invoke('export_file', { name: `X11-профиль-${dev.state.profile}.json`, content: data })) toast('Профиль сохранён в файл'); } catch (e) { toast('Не удалось сохранить: ' + e, true); }
+			if (!isTauri) return toast(t('Экспорт доступен в установленной программе'), true);
+			try { if (await invoke('export_file', { name: t('X11-профиль-{0}.json', dev.state.profile), content: data })) toast(t('Профиль сохранён в файл')); } catch (e) { toast(('' + t('Не удалось сохранить:') + ' ') + e, true); }
 		};
 		imp.onclick = async () => {
 			try {
 				const txt = await invoke('import_file'); if (!txt) return;
-				await dev.importProfile(JSON.parse(txt)); toast(`Профиль загружен в слот ${dev.state.profile}`); rerender();
-			} catch (e) { toast('Не удалось загрузить: ' + (e?.message ?? e), true); }
+				await dev.importProfile(JSON.parse(txt)); toast(t('Профиль загружен в слот {0}', dev.state.profile)); rerender();
+			} catch (e) { toast(('' + t('Не удалось загрузить:') + ' ') + (e?.message ?? e), true); }
 		};
 		io.append(exp, imp);
-		pc.appendChild(row('Файл профиля', 'Сохранить текущий профиль в файл или загрузить из файла', io));
-		const dg = card(`<h3>Диагностика</h3>`);
-		const vb = h(`<button class="btn ghost sm">Прочитать</button>`); const vo = h(`<span class="hint num" style="margin:0"></span>`);
-		vb.onclick = async () => { vo.textContent = '…'; try { vo.textContent = await dev.readVersionRaw(); } catch (e) { vo.textContent = 'нет ответа'; } };
+		pc.appendChild(row(t('Файл профиля'), t('Сохранить текущий профиль в файл или загрузить из файла'), io));
+		const dg = card(`<h3>${t('Диагностика')}</h3>`);
+		const vb = h(`<button class="btn ghost sm">${t('Прочитать')}</button>`); const vo = h(`<span class="hint num" style="margin:0"></span>`);
+		vb.onclick = async () => { vo.textContent = '…'; try { vo.textContent = await dev.readVersionRaw(); } catch (e) { vo.textContent = t('нет ответа'); } };
 		const vw = h('<div style="display:flex;gap:12px;align-items:center"></div>'); vw.append(vo, vb);
-		dg.appendChild(row('Версия прошивки (сырые байты)', 'Отчёт 0x0B, формат ещё не расшифрован. Только чтение, мыши это не вредит.', vw));
+		dg.appendChild(row(t('Версия прошивки (сырые байты)'), t('Отчёт 0x0B, формат ещё не расшифрован. Только чтение, мыши это не вредит.'), vw));
 		g.appendChild(pc);
 		g.appendChild(dg);
 	}
 
-	const ab = card(`<div class="about"><img src="assets/logo.png" alt=""><div><div class="t">AttackShark Control</div><div class="hint">Конфигуратор для мыши Attack Shark X11 и клавиатуры X68HE.</div></div></div>
-		<div class="hint" style="margin-top:16px;line-height:1.7">Протокол мыши основан на проекте <span class="link" data-url="https://github.com/HarukaYamamoto0/attack-shark-x11-driver">attack-shark-x11-driver</span> (MIT). Шрифт Inter (SIL OFL 1.1).<br>Исходный код: <span class="link" data-url="https://github.com/${REPO}">github.com/${REPO}</span></div>`);
+	const ab = card(`<div class="about"><img src="assets/logo.png" alt=""><div><div class="t">AttackShark Control</div><div class="hint">${t('Конфигуратор для мыши Attack Shark X11 и клавиатуры X68HE.')}</div></div></div>
+		<div class="hint" style="margin-top:16px;line-height:1.7">${t('Протокол мыши основан на проекте')} <span class="link" data-url="https://github.com/HarukaYamamoto0/attack-shark-x11-driver">attack-shark-x11-driver</span> ${t('(MIT). Шрифт Inter (SIL OFL 1.1).')}<br>${t('Исходный код:')} <span class="link" data-url="https://github.com/${REPO}">github.com/${REPO}</span></div>`);
 	$$('.link', ab).forEach((l) => (l.onclick = () => invoke('open_url', { url: l.dataset.url })));
 	g.appendChild(ab);
 	if (dev.state.demo) {
-		const ex = h(`<button class="btn ghost sm" style="justify-self:start">Выйти из демо-режима</button>`);
+		const ex = h(`<button class="btn ghost sm" style="justify-self:start">${t('Выйти из демо-режима')}</button>`);
 		ex.onclick = async () => { await dev.disconnect(); };
 		g.appendChild(ex);
 	}
@@ -853,13 +915,13 @@ const newerThan = (a, b) => { const x = semver(a); const y = semver(b); for (let
 async function checkUpdates(manual = false) {
 	try {
 		const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
-		if (r.status === 404) { updateInfo = { newer: false }; if (manual) toast('Релизов пока нет'); return; }
+		if (r.status === 404) { updateInfo = { newer: false }; if (manual) toast(t('Релизов пока нет')); return; }
 		const j = await r.json();
 		const asset = j.assets?.find((a) => /setup\.exe$/i.test(a.name)) ?? j.assets?.find((a) => /\.exe$/i.test(a.name));
 		updateInfo = { version: j.tag_name.replace(/^v/, ''), newer: newerThan(j.tag_name, appVersion), url: asset?.browser_download_url ?? j.html_url, notes: j.body ?? '' };
 		$('#updBadge').hidden = !updateInfo.newer;
-		if (manual) toast(updateInfo.newer ? `Доступна версия ${updateInfo.version}` : 'У вас последняя версия');
-	} catch { if (manual) toast('Не удалось проверить обновления', true); }
+		if (manual) toast(updateInfo.newer ? t('Доступна версия {0}', updateInfo.version) : t('У вас последняя версия'));
+	} catch { if (manual) toast(t('Не удалось проверить обновления'), true); }
 }
 
 
@@ -871,23 +933,23 @@ let currentApp = '';
 RENDER.games = (el) => {
 	const R = rules();
 	const save = () => store.set('rules', R);
-	el.innerHTML = `<div class="page-head"><div><h1>Игры</h1><p>Автоматически включайте нужный профиль, когда запускается игра или программа. Работает, пока AttackShark Control открыт или свёрнут в трей.</p></div></div><div class="stagger grid"></div>`;
+	el.innerHTML = `<div class="page-head"><div><h1>${t('Игры')}</h1><p>${t('Автоматически включайте нужный профиль, когда запускается игра или программа. Работает, пока AttackShark Control открыт или свёрнут в трей.')}</p></div></div><div class="stagger grid"></div>`;
 	const g = $('.grid', el);
-	const top = card(`<h3>Автопрофили</h3>`);
-	top.appendChild(row('Переключать профиль по активному окну', currentApp ? `Сейчас активно: <b class="num">${esc(currentApp)}</b>` : 'Окно отслеживается в фоне', toggle(R.enabled, (v) => { R.enabled = v; save(); applyRules(true); })));
-	top.appendChild(row('Профиль для остальных программ', 'Включается, когда активно окно без правила', seg([{ v: 0, label: 'Не менять' }, ...[1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) }))], R.fallback, (v) => { R.fallback = v; save(); })));
+	const top = card(`<h3>${t('Автопрофили')}</h3>`);
+	top.appendChild(row(t('Переключать профиль по активному окну'), currentApp ? `${t('Сейчас активно:')} <b class="num">${esc(currentApp)}</b>` : t('Окно отслеживается в фоне'), toggle(R.enabled, (v) => { R.enabled = v; save(); applyRules(true); })));
+	top.appendChild(row(t('Профиль для остальных программ'), t('Включается, когда активно окно без правила'), seg([{ v: 0, label: t('Не менять') }, ...[1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) }))], R.fallback, (v) => { R.fallback = v; save(); })));
 	g.appendChild(top);
 
-	const list = card(`<h3>Правила</h3><p class="sub">Программа: профиль мыши и клавиатуры. Названия берутся из недавно активных окон, или впишите имя .exe вручную.</p><div class="rules grid" style="gap:8px"></div>`);
+	const list = card(`<h3>${t('Правила')}</h3><p class="sub">${t('Программа: профиль мыши и клавиатуры. Названия берутся из недавно активных окон, или впишите имя .exe вручную.')}</p><div class="rules grid" style="gap:8px"></div>`);
 	const box = $('.rules', list);
 	const draw = () => {
 		box.innerHTML = '';
-		if (!R.list.length) box.appendChild(h('<div class="empty">Правил пока нет</div>'));
+		if (!R.list.length) box.appendChild(h(t('<div class="empty">Правил пока нет</div>')));
 		R.list.forEach((r, i) => {
 			const rowEl = h(`<div class="btn-row" style="grid-template-columns:30px 1fr auto 34px;cursor:default"><span class="no">${i + 1}</span><span class="num">${esc(r.exe)}</span><span></span><button class="icon-btn">${ICON.trash}</button></div>`);
-			const ctl = h('<div style="display:flex;gap:10px;align-items:center"><span class="hint" style="margin:0">Мышь</span></div>');
+			const ctl = h(t('<div style="display:flex;gap:10px;align-items:center"><span class="hint" style="margin:0">Мышь</span></div>'));
 			ctl.appendChild(seg([1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) })), r.profile, (v) => { r.profile = v; save(); applyRules(true); }, 'accent'));
-			ctl.appendChild(h('<span class="hint" style="margin:0 0 0 6px">Клава</span>'));
+			ctl.appendChild(h(t('<span class="hint" style="margin:0 0 0 6px">Клава</span>')));
 			ctl.appendChild(seg([{ v: -1, label: '—' }, ...[0, 1, 2, 3].map((v) => ({ v, label: String(v + 1) }))], r.kbProfile ?? -1, (v) => { r.kbProfile = v; save(); applyRules(true); }));
 			rowEl.children[2].appendChild(ctl);
 			rowEl.lastElementChild.onclick = () => { R.list.splice(i, 1); save(); draw(); };
@@ -896,11 +958,11 @@ RENDER.games = (el) => {
 	};
 	draw();
 	const add = h(`<div class="card-row"><div style="display:flex;gap:10px;flex:1"><input class="textbox" list="recentApps" placeholder="game.exe" style="flex:1"><datalist id="recentApps">${recentApps.map((a) => `<option value="${esc(a)}">`).join('')}</datalist></div></div>`);
-	const addBtn = h(`<button class="btn primary sm">${ICON.plus}Добавить</button>`);
+	const addBtn = h(`<button class="btn primary sm">${t('{0}Добавить', ICON.plus)}</button>`);
 	addBtn.onclick = () => {
 		const v = $('input', add).value.trim(); if (!v) return;
 		const exe = /\.exe$/i.test(v) ? v : v + '.exe';
-		if (R.list.some((r) => r.exe.toLowerCase() === exe.toLowerCase())) return toast('Такое правило уже есть', true);
+		if (R.list.some((r) => r.exe.toLowerCase() === exe.toLowerCase())) return toast(t('Такое правило уже есть'), true);
 		R.list.push({ exe, profile: dev.state.profile || 1, kbProfile: -1 }); save(); $('input', add).value = ''; draw();
 	};
 	add.appendChild(addBtn); list.appendChild(add);
@@ -922,8 +984,8 @@ async function applyRules(force = false) {
 	if (!target || target === dev.state.profile) return;
 	try {
 		await dev.switchProfile(target);
-		showOsd({ kind: 'profile', profile: target, text: rule ? currentApp.replace(/\.exe$/i, '') : 'Профиль по умолчанию', color: stageColor(dev.state.dpi?.getCurrentStage() ?? 1) });
-	} catch { if (force) toast('Не удалось переключить профиль', true); }
+		showOsd({ kind: 'profile', profile: target, text: rule ? currentApp.replace(/\.exe$/i, '') : t('Профиль по умолчанию'), color: stageColor(dev.state.dpi?.getCurrentStage() ?? 1) });
+	} catch { if (force) toast(t('Не удалось переключить профиль'), true); }
 }
 
 if (isTauri) {
@@ -946,25 +1008,25 @@ function showOsd(payload) {
 
 /* ============================== LAB ============================== */
 RENDER.lab = (el) => {
-	el.innerHTML = `<div class="page-head"><div><h1>Лаборатория</h1><p>Проверьте мышь: реальную частоту опроса, точность DPI, дребезг кнопок и скорость кликов.</p></div></div>
+	el.innerHTML = `<div class="page-head"><div><h1>${t('Лаборатория')}</h1><p>${t('Проверьте мышь: реальную частоту опроса, точность DPI, дребезг кнопок и скорость кликов.')}</p></div></div>
 	<div class="stagger grid g2">
-		<div class="glass lit card" id="labRate"><h3>Частота опроса</h3><p class="sub">Нажмите «Старт» и быстро водите мышью кругами. Esc для выхода.</p>
-			<div class="lab-big num" id="rateNow">—</div><div class="hint" id="rateMax">Максимум: —</div>
-			<div style="margin-top:14px"><button class="btn primary sm" id="rateBtn">Старт</button></div></div>
-		<div class="glass lit card" id="labDpi"><h3>Проверка DPI</h3><p class="sub">Положите линейку, нажмите «Старт» и проведите мышь ровно на выбранное расстояние вправо, затем кликните.</p>
-			<div id="dpiDist"></div><div class="lab-big num" id="dpiNow" style="margin-top:10px">—</div><div class="hint" id="dpiCmp">Текущая ступень: —</div>
-			<div style="margin-top:14px"><button class="btn primary sm" id="dpiBtn">Старт</button></div></div>
-		<div class="glass lit card"><h3>Дребезг кнопок</h3><p class="sub">Кликайте в поле ниже любыми кнопками. Слишком быстрые повторные нажатия (меньше 60 мс) похожи на изношенный свитч.</p>
-			<div class="clickpad" id="chatterPad">Кликайте здесь</div><div class="hint" id="chatterOut" style="margin-top:10px">Нажатий: 0</div></div>
-		<div class="glass lit card"><h3>Скорость кликов</h3><p class="sub">Кликайте левой кнопкой 10 секунд.</p>
-			<div class="clickpad" id="cpsPad">Начать</div><div class="lab-big num" id="cpsOut" style="margin-top:10px">— <small>CPS</small></div></div>
+		<div class="glass lit card" id="labRate"><h3>${t('Частота опроса')}</h3><p class="sub">${t('Нажмите «Старт» и быстро водите мышью кругами. Esc для выхода.')}</p>
+			<div class="lab-big num" id="rateNow">—</div><div class="hint" id="rateMax">${t('Максимум: —')}</div>
+			<div style="margin-top:14px"><button class="btn primary sm" id="rateBtn">${t('Старт')}</button></div></div>
+		<div class="glass lit card" id="labDpi"><h3>${t('Проверка DPI')}</h3><p class="sub">${t('Положите линейку, нажмите «Старт» и проведите мышь ровно на выбранное расстояние вправо, затем кликните.')}</p>
+			<div id="dpiDist"></div><div class="lab-big num" id="dpiNow" style="margin-top:10px">—</div><div class="hint" id="dpiCmp">${t('Текущая ступень: —')}</div>
+			<div style="margin-top:14px"><button class="btn primary sm" id="dpiBtn">${t('Старт')}</button></div></div>
+		<div class="glass lit card"><h3>${t('Дребезг кнопок')}</h3><p class="sub">${t('Кликайте в поле ниже любыми кнопками. Слишком быстрые повторные нажатия (меньше 60 мс) похожи на изношенный свитч.')}</p>
+			<div class="clickpad" id="chatterPad">${t('Кликайте здесь')}</div><div class="hint" id="chatterOut" style="margin-top:10px">${t('Нажатий: 0')}</div></div>
+		<div class="glass lit card"><h3>${t('Скорость кликов')}</h3><p class="sub">${t('Кликайте левой кнопкой 10 секунд.')}</p>
+			<div class="clickpad" id="cpsPad">${t('Начать')}</div><div class="lab-big num" id="cpsOut" style="margin-top:10px">— <small>CPS</small></div></div>
 	</div>
-	<div class="note" style="margin-top:14px"><span>ℹ️</span><span>Частота и DPI меряются по «сырым» данным мыши через захват указателя. Если Windows не отдаёт сырые данные, на результат влияет скорость указателя в настройках Windows (нейтральная: 10 из 20, без «Повышенной точности»).</span></div>`;
+	<div class="note" style="margin-top:14px"><span>ℹ️</span><span>${t('Частота и DPI меряются по «сырым» данным мыши через захват указателя. Если Windows не отдаёт сырые данные, на результат влияет скорость указателя в настройках Windows (нейтральная: 10 из 20, без «Повышенной точности»).')}</span></div>`;
 
 	const cur = ready() ? dev.state.dpi.getDpiValue(dev.state.dpi.getCurrentStage()) : null;
-	$('#dpiCmp', el).textContent = cur ? `Текущая ступень: ${fmtNum(cur)} DPI` : 'Мышь не подключена: сравнить не с чем';
+	$('#dpiCmp', el).textContent = cur ? t('Текущая ступень: {0} DPI', fmtNum(cur)) : t('Мышь не подключена: сравнить не с чем');
 	let distCm = 10;
-	$('#dpiDist', el).appendChild(seg([5, 10, 20].map((v) => ({ v, label: `${v} см` })), distCm, (v) => (distCm = v)));
+	$('#dpiDist', el).appendChild(seg([5, 10, 20].map((v) => ({ v, label: t('{0} см', v) })), distCm, (v) => (distCm = v)));
 
 	const lock = async (target) => { try { await target.requestPointerLock({ unadjustedMovement: true }); return 'raw'; } catch { try { await target.requestPointerLock(); return 'os'; } catch { return null; } } };
 
@@ -972,13 +1034,13 @@ RENDER.lab = (el) => {
 	let rateRun = null;
 	$('#rateBtn', el).onclick = async () => {
 		const box = $('#labRate', el); if (rateRun) return;
-		const mode = await lock(box); if (!mode) return toast('Не удалось захватить указатель', true);
+		const mode = await lock(box); if (!mode) return toast(t('Не удалось захватить указатель'), true);
 		let n = 0; let max = 0; let t0 = performance.now();
 		const evName = 'onpointerrawupdate' in window ? 'pointerrawupdate' : 'pointermove';
 		const onMove = (e) => { if (e.movementX || e.movementY) n++; };
 		const tick = setInterval(() => {
 			const now = performance.now(); const hz = Math.round((n * 1000) / (now - t0)); n = 0; t0 = now;
-			if (hz > 0) { max = Math.max(max, hz); $('#rateNow', el).innerHTML = `${hz} <small>Гц</small>`; $('#rateMax', el).textContent = `Максимум: ${max} Гц · установлено ${dev.state.rate ?? '—'} Гц`; }
+			if (hz > 0) { max = Math.max(max, hz); $('#rateNow', el).innerHTML = `${hz} <small>${t('Гц')}</small>`; $('#rateMax', el).textContent = t('Максимум: {0} Гц · установлено {1} Гц', max, dev.state.rate ?? '—'); }
 		}, 500);
 		document.addEventListener(evName, onMove);
 		rateRun = () => { clearInterval(tick); document.removeEventListener(evName, onMove); rateRun = null; };
@@ -989,14 +1051,14 @@ RENDER.lab = (el) => {
 	// DPI check
 	$('#dpiBtn', el).onclick = async () => {
 		const box = $('#labDpi', el);
-		const mode = await lock(box); if (!mode) return toast('Не удалось захватить указатель', true);
-		let sum = 0; $('#dpiNow', el).innerHTML = `0 <small>отсчётов</small>`;
-		const onMove = (e) => { sum += e.movementX; $('#dpiNow', el).innerHTML = `${Math.abs(sum)} <small>отсчётов</small>`; };
+		const mode = await lock(box); if (!mode) return toast(t('Не удалось захватить указатель'), true);
+		let sum = 0; $('#dpiNow', el).innerHTML = `0 <small>${t('отсчётов')}</small>`;
+		const onMove = (e) => { sum += e.movementX; $('#dpiNow', el).innerHTML = `${Math.abs(sum)} <small>${t('отсчётов')}</small>`; };
 		const done = () => {
 			document.removeEventListener('pointermove', onMove); document.removeEventListener('mousedown', done, true); document.exitPointerLock();
 			const dpi = Math.round(Math.abs(sum) / (distCm / 2.54));
 			$('#dpiNow', el).innerHTML = `${fmtNum(dpi)} <small>DPI</small>`;
-			if (cur) { const dev_ = ((dpi - cur) / cur) * 100; $('#dpiCmp', el).textContent = `Ступень ${fmtNum(cur)} DPI · отклонение ${dev_ > 0 ? '+' : ''}${dev_.toFixed(1)}%${mode === 'os' ? ' (без сырых данных)' : ''}`; }
+			if (cur) { const dev_ = ((dpi - cur) / cur) * 100; $('#dpiCmp', el).textContent = t('Ступень {0} DPI · отклонение {1}{2}%{3}', fmtNum(cur), dev_ > 0 ? '+' : '', dev_.toFixed(1), mode === 'os' ? (' ' + t('(без сырых данных)') + '') : ''); }
 		};
 		document.addEventListener('pointermove', onMove);
 		setTimeout(() => document.addEventListener('mousedown', done, true), 50);
@@ -1004,14 +1066,14 @@ RENDER.lab = (el) => {
 
 	// chatter
 	const pad = $('#chatterPad', el); const last = {}; let total = 0; const bad = {};
-	const names = { 0: 'Левая', 1: 'Колесо', 2: 'Правая', 3: 'Назад', 4: 'Вперёд' };
+	const names = { 0: t('Левая'), 1: t('Колесо'), 2: t('Правая'), 3: t('Назад'), 4: t('Вперёд') };
 	pad.addEventListener('contextmenu', (e) => e.preventDefault());
 	pad.addEventListener('mousedown', (e) => {
 		e.preventDefault(); total++; const now = performance.now();
 		if (last[e.button] && now - last[e.button] < 60) { bad[e.button] = (bad[e.button] ?? 0) + 1; pad.classList.remove('flash'); void pad.offsetWidth; pad.classList.add('flash'); }
 		last[e.button] = now;
 		const b = Object.entries(bad).map(([k, v]) => `${names[k] ?? k}: ${v}`).join(', ');
-		$('#chatterOut', el).innerHTML = `Нажатий: ${total} · ${b ? `<b style="color:#ff8a95">подозрительных: ${b}</b>` : 'дребезга нет ✓'}`;
+		$('#chatterOut', el).innerHTML = t('Нажатий: {0} · {1}', total, b ? `<b style="color:#ff8a95">${t('подозрительных: {0}', b)}</b>` : t('дребезга нет ✓'));
 	});
 
 	// CPS
@@ -1021,9 +1083,9 @@ RENDER.lab = (el) => {
 		if (!running) {
 			running = true; clicks = 0; const t0 = performance.now();
 			const iv = setInterval(() => {
-				const t = (performance.now() - t0) / 1000; cps.textContent = `${Math.max(0, 10 - t).toFixed(1)} с`;
+				const t = (performance.now() - t0) / 1000; cps.textContent = t('{0} с', Math.max(0, 10 - t).toFixed(1));
 				$('#cpsOut', el).innerHTML = `${(clicks / Math.max(t, 0.5)).toFixed(1)} <small>CPS</small>`;
-				if (t >= 10) { clearInterval(iv); running = false; cps.textContent = 'Ещё раз'; $('#cpsOut', el).innerHTML = `${(clicks / 10).toFixed(1)} <small>CPS · ${clicks} кликов</small>`; }
+				if (t >= 10) { clearInterval(iv); running = false; cps.textContent = t('Ещё раз'); $('#cpsOut', el).innerHTML = `${(clicks / 10).toFixed(1)} <small>${t('CPS · {0} кликов', clicks)}</small>`; }
 			}, 50);
 		}
 		clicks++;
@@ -1039,7 +1101,7 @@ function recordBattery(b) {
 	const n = store.get('battNotified', 100);
 	if (b.status === 1 && store.get('battNotify', true)) {
 		for (const th of [20, 10, 5]) if (b.percent <= th && n > th) {
-			invoke('notify', { title: `Мышь X11: осталось ${b.percent}%`, body: th <= 5 ? 'Пора на зарядку, мышь скоро выключится.' : 'Поставьте мышь на док-станцию, когда будет удобно.' });
+			invoke('notify', { title: t('Мышь X11: осталось {0}%', b.percent), body: th <= 5 ? t('Пора на зарядку, мышь скоро выключится.') : t('Поставьте мышь на док-станцию, когда будет удобно.') });
 			store.set('battNotified', th); break;
 		}
 	} else if (b.status !== 1) store.set('battNotified', 100);
@@ -1056,14 +1118,14 @@ function batteryForecast() {
 }
 function batterySpark() {
 	const hist = store.get('battHist', []).filter((x) => x.t > Date.now() - 48 * 3600e3);
-	if (hist.length < 2) return '<div class="hint">График появится, когда накопятся данные о заряде.</div>';
+	if (hist.length < 2) return t('<div class="hint">График появится, когда накопятся данные о заряде.</div>');
 	const t0 = hist[0].t; const t1 = Date.now(); const W = 520; const H = 90;
 	const pts = hist.map((x) => `${(((x.t - t0) / (t1 - t0)) * W).toFixed(1)},${(H - (x.p / 100) * H).toFixed(1)}`);
 	pts.push(`${W},${(H - (hist[hist.length - 1].p / 100) * H).toFixed(1)}`);
 	return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:90px;overflow:visible">
 		<polyline points="0,${H} ${pts.join(' ')} ${W},${H}" fill="url(#battFill)" stroke="none"/>
 		<polyline points="${pts.join(' ')}" fill="none" stroke="#3dffa8" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
-		<div class="hint" style="display:flex;justify-content:space-between"><span>48 ч назад</span><span>сейчас</span></div>`;
+		<div class="hint" style="display:flex;justify-content:space-between"><span>${t('48 ч назад')}</span><span>${t('сейчас')}</span></div>`;
 }
 
 /* ============================== device events ============================== */
@@ -1072,29 +1134,29 @@ function updateSync() {
 	const el = $('#syncState'); const busy = sync.pending > 0 || dev.state.busy || sync.kbPending > 0 || kb.state.busy;
 	el.classList.toggle('busy', busy); el.classList.toggle('err', sync.err && !busy);
 	const connNow = device === 'kb' ? kb.state.connected : dev.state.connected;
-	$('#syncText').textContent = !connNow ? (device === 'kb' ? 'Нет связи с клавиатурой' : 'Нет связи с мышью') : busy ? 'Сохраняем в мышь…' : sync.err ? 'Ошибка сохранения' : 'Всё сохранено';
+	$('#syncText').textContent = !connNow ? (device === 'kb' ? t('Нет связи с клавиатурой') : t('Нет связи с мышью')) : busy ? t('Сохраняем в мышь…') : sync.err ? t('Ошибка сохранения') : t('Всё сохранено');
 }
 dev.addEventListener('pending', (e) => { sync.pending = e.detail; updateSync(); });
 dev.addEventListener('busy', updateSync);
 dev.addEventListener('saved', () => { sync.err = false; updateSync(); });
-dev.addEventListener('failed', (e) => { sync.err = true; updateSync(); toast(`Не удалось сохранить: ${e.detail.error?.message ?? 'мышь не ответила'}`, true); });
+dev.addEventListener('failed', (e) => { sync.err = true; updateSync(); toast(t('Не удалось сохранить: {0}', e.detail.error?.message ?? t('мышь не ответила')), true); });
 dev.addEventListener('dpi-cycle', (e) => {
 	const d = e.detail; if (device === 'mouse') accentFromState();
 	if (store.get('kbFollowMouse', false) && kb.state.connected && kb.state.led) kb.setLight({ rgb: d.color, dazzle: false });
 	showOsd({ kind: 'dpi', dpi: d.dpi, stage: d.stage, count: d.count, color: d.color });
 	if (page === 'home' || page === 'dpi') { const sc = $('#page-' + page).scrollTop; rerender(); $('#page-' + page).scrollTop = sc; }
 });
-dev.addEventListener('profile-osd', (e) => showOsd({ kind: 'profile', profile: e.detail.profile, text: 'Переключено кнопкой мыши' }));
+dev.addEventListener('profile-osd', (e) => showOsd({ kind: 'profile', profile: e.detail.profile, text: t('Переключено кнопкой мыши') }));
 dev.addEventListener('launch', (e) => {
 	if (!e.detail.pressed) return;
 	const t = launchMap()[`${dev.state.profile}:${e.detail.slot}`];
-	if (t) invoke('launch', { target: t }).catch((er) => toast('Не удалось запустить: ' + er, true));
+	if (t) invoke('launch', { target: t }).catch((er) => toast(('' + t('Не удалось запустить:') + ' ') + er, true));
 });
 dev.addEventListener('battery', () => {
 	updatePill();
 	const b = dev.state.battery;
 	if (!dev.state.demo) recordBattery(b);
-	invoke('set_tray_tooltip', { text: `AttackShark Control\nX11: ${b.percent}%${b.status === 3 ? ' (заряжается)' : ''}` });
+	invoke('set_tray_tooltip', { text: `AttackShark Control\nX11: ${b.percent}%${b.status === 3 ? (' ' + t('(заряжается)') + '') : ''}` });
 	if ((page === 'home' || page === 'power') && !updateBatteryWidgets()) rerender();
 });
 dev.addEventListener('state', () => { if (device === 'mouse') accentFromState(); renderProfiles(); if (!page.startsWith('kb-')) rerender(); });
@@ -1102,7 +1164,7 @@ dev.addEventListener('connection', () => {
 	const s = dev.state;
 	updatePill(); renderProfiles(); updateSync(); renderSwitch(); updateOffline();
 	if (s.connected && !s.demo) setTimeout(() => askSkin('mouse'), 800);
-	if (!s.connected) { invoke('set_tray_tooltip', { text: 'AttackShark Control: мышь не подключена' }); startScan(); }
+	if (!s.connected) { invoke('set_tray_tooltip', { text: t('AttackShark Control: мышь не подключена') }); startScan(); }
 });
 kb.addEventListener('connection', () => {
 	updatePill(); renderSwitch(); renderProfiles(); updateOffline(); updateSync();
@@ -1111,7 +1173,7 @@ kb.addEventListener('connection', () => {
 kb.addEventListener('pending', (e) => { sync.kbPending = e.detail; updateSync(); });
 kb.addEventListener('busy', updateSync);
 kb.addEventListener('saved', () => { sync.err = false; updateSync(); });
-kb.addEventListener('failed', (e) => { sync.err = true; updateSync(); toast(`Клавиатура: не удалось сохранить (${e.detail.error?.message ?? 'нет ответа'})`, true); });
+kb.addEventListener('failed', (e) => { sync.err = true; updateSync(); toast(t('Клавиатура: не удалось сохранить ({0})', e.detail.error?.message ?? t('нет ответа')), true); });
 kb.addEventListener('state', () => { renderProfiles(); });
 let kbScanning = false;
 async function startKbScan() {
@@ -1121,9 +1183,9 @@ async function startKbScan() {
 		if (kbCtx.isFlashing?.()) { await new Promise((r) => setTimeout(r, 1000)); continue; }
 		const inBoot = await invoke('kb_boot_scan').catch(() => false);
 		$('#recoverBtn').hidden = !inBoot;
-		if (inBoot && device === 'kb') { $('#offlineTitle').textContent = 'Клавиатура в режиме загрузчика'; $('#offlineText').textContent = 'Похоже, прошивка была прервана. Нажмите «Восстановить», чтобы прошить клавиатуру заново.'; }
+		if (inBoot && device === 'kb') { $('#offlineTitle').textContent = t('Клавиатура в режиме загрузчика'); $('#offlineText').textContent = t('Похоже, прошивка была прервана. Нажмите «Восстановить», чтобы прошить клавиатуру заново.'); }
 		if (!inBoot && await kb.scan()) {
-			try { await kb.connect(); toast('Клавиатура подключена'); break; } catch (e) { console.warn(e); }
+			try { await kb.connect(); toast(t('Клавиатура подключена')); break; } catch (e) { console.warn(e); }
 		}
 		await new Promise((r) => setTimeout(r, 2000));
 	}
@@ -1135,22 +1197,22 @@ let scanning = false;
 async function startScan() {
 	if (scanning || !isTauri) return;
 	scanning = true;
-	$('#offlineTitle').textContent = 'Ищем мышь…';
+	$('#offlineTitle').textContent = t('Ищем мышь…');
 	while (!dev.state.connected && scanning) {
 		const found = await dev.scan();
 		if (found) {
-			try { $('#offlineTitle').textContent = 'Подключаемся…'; await dev.connect(); toast('Мышь подключена'); break; }
-			catch (e) { $('#offlineTitle').textContent = 'Мышь найдена, но не отвечает'; $('#offlineText').textContent = String(e?.message ?? e); }
+			try { $('#offlineTitle').textContent = t('Подключаемся…'); await dev.connect(); toast(t('Мышь подключена')); break; }
+			catch (e) { $('#offlineTitle').textContent = t('Мышь найдена, но не отвечает'); $('#offlineText').textContent = String(e?.message ?? e); }
 		}
 		await new Promise((r) => setTimeout(r, 1500));
 	}
 	scanning = false;
 }
-$('#retryBtn').onclick = () => { if (device === 'kb') { kbScanning = false; setTimeout(startKbScan, 50); } else { scanning = false; setTimeout(startScan, 50); } if (!isTauri) toast('В браузере доступен только демо-режим'); };
+$('#retryBtn').onclick = () => { if (device === 'kb') { kbScanning = false; setTimeout(startKbScan, 50); } else { scanning = false; setTimeout(startScan, 50); } if (!isTauri) toast(t('В браузере доступен только демо-режим')); };
 $('#demoBtn').onclick = async () => {
 	if (device === 'kb') { kbScanning = false; await kb.connect({ demo: true }); rerender(); }
 	else { scanning = false; await dev.connect({ demo: true }); }
-	toast('Демо-режим: настройки никуда не отправляются');
+	toast(t('Демо-режим: настройки никуда не отправляются'));
 };
 
 /* ============================== boot ============================== */
@@ -1159,6 +1221,8 @@ kbApi = initKeyboard(Object.assign(kbCtx, { $, $$, h, esc, seg, toggle, range, c
 kbCtx.afterFlash = () => setTimeout(startKbScan, 2500);
 $('#recoverBtn').onclick = () => kbCtx.recoverySheet();
 (async () => {
+	translateDom();
+	invoke('set_tray_menu', { open: t('Открыть AttackShark Control'), quit: t('Выход') }).catch(() => {});
 	setDevice(device, false);
 	renderProfiles(); updatePill(); updateSync();
 	requestAnimationFrame(moveIndicator);
