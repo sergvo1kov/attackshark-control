@@ -634,7 +634,8 @@ html[data-bg='off'] .blob { display: none; }
 .pal .dots i:first-child { margin-left: 0; }
 .tip-steps { margin: 10px 0 0; padding-left: 22px; line-height: 1.7; }
 .tip-steps li::marker { color: rgba(var(--accent-rgb), 0.95); font-weight: 700; }
-.link-btn { color: rgba(var(--accent-rgb), 1); font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(var(--accent-rgb), 0.4); }
+.link-btn { color: var(--text); font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(var(--ink), 0.35); transition: text-decoration-color 0.2s; }
+.link-btn:hover { text-decoration-color: rgba(var(--ink), 0.8); }
 
 /* keyboard focus: soft accent ring instead of the default black outline (only shown for Tab navigation) */
 :focus { outline: none; }

@@ -1,4 +1,6 @@
 ## Что нового
+- В кольце заряда вместо «от батареи» теперь «осталось»
+- Ссылка «Мышь не двигается?» теперь белая и хорошо читается на любом фоне
 - Аккуратнее карточка «О программе», в описании полные названия Attack Shark X11 и Attack Shark X68HE
 - В «Настройках» под описанием программы появилась подпись автора со ссылкой на GitHub
 - Программа теперь называется AttackShark Control Center
@@ -11,6 +13,8 @@
 - Обновление прямо из программы, 10 языков, светлая тема и настройки размытия окна (с версии 0.4.0)
 
 ## Що нового
+- У кільці заряду замість «від батареї» тепер «залишилось»
+- Посилання «Миша не рухається?» тепер біле й добре читається на будь-якому фоні
 - Охайніша картка «Про програму», в описі повні назви Attack Shark X11 і Attack Shark X68HE
 - У «Налаштуваннях» під описом програми з'явився підпис автора з посиланням на GitHub
 - Програма тепер називається AttackShark Control Center
@@ -23,6 +27,8 @@
 - Оновлення прямо з програми, 10 мов, світла тема й налаштування розмиття вікна (з версії 0.4.0)
 
 ## What's new
+- The battery ring now says “remaining” instead of “on battery”
+- The “Mouse not moving?” link is now white and easy to read on any background
 - Tidier About card with the full Attack Shark X11 and Attack Shark X68HE names
 - Settings now credit the author, with a link to GitHub
 - The app is now called AttackShark Control Center

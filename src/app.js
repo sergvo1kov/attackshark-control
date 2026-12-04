@@ -437,7 +437,7 @@ function batteryRing(size = 170) {
 		<circle class="bar" cx="80" cy="80" r="${R}" fill="none" stroke-width="6" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/></g></svg>
 		<div class="center"><div class="big num">${b ? pct : '—'}<small>${b ? '%' : ''}</small></div><div class="state">${batteryStateText(b)}</div></div></div>`;
 }
-const batteryStateText = (b) => (!b ? t('ожидаем данные…') : b.status === 3 ? t('заряжается') : b.status === 2 ? t('полностью заряжена') : t('от батареи'));
+const batteryStateText = (b) => (!b ? t('ожидаем данные…') : b.status === 3 ? t('заряжается') : b.status === 2 ? t('полностью заряжена') : t('осталось'));
 /** Update battery widgets in place, without re-rendering the page. */
 function updateBatteryWidgets() {
 	const b = dev.state.battery; if (!b) return false;

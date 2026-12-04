@@ -39,7 +39,7 @@ export default {
 	"ожидаем данные…": "warte auf Daten…",
 	"заряжается": "lädt",
 	"полностью заряжена": "voll geladen",
-	"от батареи": "im Akkubetrieb",
+	"осталось": "übrig",
 	"Обзор": "Übersicht",
 	"Всё главное о мышке. Настройки сохраняются прямо в память мыши и работают на любом компьютере.": "Das Wichtigste zu deiner Maus. Einstellungen werden direkt im Speicher der Maus gesichert und funktionieren an jedem Computer.",
 	"Кабель USB": "USB-Kabel",
