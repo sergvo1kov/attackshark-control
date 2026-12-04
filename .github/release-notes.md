@@ -1,4 +1,5 @@
 ## Что нового
+- Аккуратнее карточка «О программе», в описании полные названия Attack Shark X11 и Attack Shark X68HE
 - В «Настройках» под описанием программы появилась подпись автора со ссылкой на GitHub
 - Программа теперь называется AttackShark Control Center
 - Белая мышь X11 на экране стала светлее, в тон белой клавиатуре
@@ -10,6 +11,7 @@
 - Обновление прямо из программы, 10 языков, светлая тема и настройки размытия окна (с версии 0.4.0)
 
 ## Що нового
+- Охайніша картка «Про програму», в описі повні назви Attack Shark X11 і Attack Shark X68HE
 - У «Налаштуваннях» під описом програми з'явився підпис автора з посиланням на GitHub
 - Програма тепер називається AttackShark Control Center
 - Біла миша X11 на екрані стала світлішою, у тон білій клавіатурі
@@ -21,6 +23,7 @@
 - Оновлення прямо з програми, 10 мов, світла тема й налаштування розмиття вікна (з версії 0.4.0)
 
 ## What's new
+- Tidier About card with the full Attack Shark X11 and Attack Shark X68HE names
 - Settings now credit the author, with a link to GitHub
 - The app is now called AttackShark Control Center
 - The white X11 mouse looks brighter on screen, matching the white keyboard

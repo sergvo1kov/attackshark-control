@@ -318,7 +318,7 @@ export default {
 	"нет ответа": "sin respuesta",
 	"Версия прошивки (сырые байты)": "Versión del firmware (bytes en bruto)",
 	"Отчёт 0x0B, формат ещё не расшифрован. Только чтение, мыши это не вредит.": "Informe 0x0B, formato aún sin descifrar. Solo lectura, no daña el ratón.",
-	"Конфигуратор для мыши Attack Shark X11 и клавиатуры X68HE.": "Configurador para el ratón Attack Shark X11 y el teclado X68HE.",
+	"Конфигуратор для мыши Attack Shark X11 и клавиатуры Attack Shark X68HE.": "Configurador para el ratón Attack Shark X11 y el teclado Attack Shark X68HE.",
 	"Протокол мыши основан на проекте": "El protocolo del ratón se basa en el proyecto",
 	"(MIT). Шрифт Inter (SIL OFL 1.1).": "(MIT). Fuente Inter (SIL OFL 1.1).",
 	"Исходный код:": "Código fuente:",
