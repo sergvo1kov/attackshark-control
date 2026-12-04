@@ -189,7 +189,7 @@ function go(p, force = false) {
 	if (prev && prev !== next) { prev.classList.remove('enter'); prev.classList.add('leave'); setTimeout(() => { prev.hidden = true; prev.classList.remove('leave'); }, 200); }
 	page = p;
 	RENDER[p]?.(next);
-	setTimeout(() => { next.hidden = false; next.scrollTop = 0; next.classList.remove('enter'); void next.offsetWidth; next.classList.add('enter'); }, prev && prev !== next ? 140 : 0);
+	setTimeout(() => { next.hidden = false; next.scrollTop = 0; next.classList.remove('enter'); void next.offsetWidth; next.classList.add('enter'); clearTimeout(next._enterT); next._enterT = setTimeout(() => next.classList.remove('enter'), 950); }, prev && prev !== next ? 140 : 0);
 }
 function moveIndicator() {
 	const a = $('.nav-item.active'); if (!a) { $('#navIndicator').style.opacity = 0; return; }
@@ -276,6 +276,7 @@ const DEFS_SRC = `<defs>
 	<linearGradient id="shellGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.34)"/><stop offset=".55" stop-color="rgba(255,255,255,.08)"/><stop offset="1" stop-color="rgba(255,255,255,.16)"/></linearGradient>
 	<linearGradient id="shellGrad2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.18)"/><stop offset="1" stop-color="rgba(255,255,255,.04)"/></linearGradient>
 	<linearGradient id="battGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3dffa8"/><stop offset="1" stop-color="#19d3ff"/></linearGradient>
+	<radialGradient id="ledGlow"><stop offset="0" style="stop-color:var(--led, #7c5cff);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--led, #7c5cff);stop-opacity:0"/></radialGradient>
 	<linearGradient id="battFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(61,255,168,.35)"/><stop offset="1" stop-color="rgba(61,255,168,0)"/></linearGradient>
 </defs>`;
 const DEFS = '';
@@ -285,7 +286,7 @@ function mouseArt() {
 	const cls = m === 0 ? 'off' : m === 2 || m === 4 || m === 6 ? 'breath' : m === 3 || m === 4 ? 'neon' : '';
 	const led = m === 5 || m === 6 ? hex(stageColor(dev.state.dpi?.getCurrentStage() ?? 1)) : L ? hex(L.rgb) : '#7c5cff';
 	return `<div class="mouse-art ${cls}" style="--led:${led}"><svg viewBox="0 0 200 275">${DEFS}
-		<ellipse class="led-glow" cx="100" cy="230" rx="80" ry="40"/>
+		<ellipse class="led-glow" cx="100" cy="232" rx="110" ry="60" fill="url(#ledGlow)"/>
 		<path class="shell" d="M100 8C152 8 178 52 181 112l4 78c2 52-34 78-85 78S13 242 15 190l4-78C22 52 48 8 100 8z"/>
 		<path class="seam" d="M100 8v98M19 104c26 10 54 14 81 14s55-4 81-14"/>
 		<rect class="wheel" x="93" y="42" width="14" height="36" rx="7"/>
@@ -304,13 +305,27 @@ const LIGHT_MODES = [
 
 function batteryRing(size = 170) {
 	const b = dev.state.battery; const pct = b?.percent ?? 0; const R = 70; const C = 2 * Math.PI * R;
-	const state = !b ? 'ожидаем данные…' : b.status === 3 ? 'заряжается' : b.status === 2 ? 'полностью заряжена' : 'от батареи';
-	return `<div class="ring ${b?.status === 3 ? 'charging' : ''}" style="width:${size}px;height:${size}px"><svg viewBox="0 0 160 160">${DEFS}
+	return `<div class="ring ${b?.status === 3 ? 'charging' : ''}" style="width:${size}px;height:${size}px"><svg viewBox="0 0 160 160"><g transform="rotate(-90 80 80)">
 		<circle class="track" cx="80" cy="80" r="${R}" fill="none" stroke-width="11"/>
-		<circle class="bar" cx="80" cy="80" r="${R}" fill="none" stroke-width="11" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/></svg>
-		<div class="center"><div class="big num">${b ? pct : '—'}<small>${b ? '%' : ''}</small></div><div class="state">${state}</div></div></div>`;
+		<circle class="glow" cx="80" cy="80" r="${R}" fill="none" stroke-width="20" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/>
+		<circle class="bar" cx="80" cy="80" r="${R}" fill="none" stroke-width="11" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/></g></svg>
+		<div class="center"><div class="big num">${b ? pct : '—'}<small>${b ? '%' : ''}</small></div><div class="state">${batteryStateText(b)}</div></div></div>`;
 }
-const animateRings = (root) => requestAnimationFrame(() => requestAnimationFrame(() => $$('.ring .bar', root).forEach((c) => (c.style.strokeDashoffset = c.dataset.target))));
+const batteryStateText = (b) => (!b ? 'ожидаем данные…' : b.status === 3 ? 'заряжается' : b.status === 2 ? 'полностью заряжена' : 'от батареи');
+/** Update battery widgets in place, without re-rendering the page. */
+function updateBatteryWidgets() {
+	const b = dev.state.battery; if (!b) return false;
+	const rings = $$('.ring'); if (!rings.length) return false;
+	const C = 2 * Math.PI * 70;
+	for (const r of rings) {
+		r.classList.toggle('charging', b.status === 3);
+		$('.big', r).innerHTML = `${b.percent}<small>%</small>`;
+		$('.state', r).textContent = batteryStateText(b);
+		$$('.bar, .glow', r).forEach((c) => { c.dataset.target = C * (1 - b.percent / 100); c.style.strokeDashoffset = c.dataset.target; });
+	}
+	return true;
+}
+const animateRings = (root) => requestAnimationFrame(() => requestAnimationFrame(() => $$('.ring .bar, .ring .glow', root).forEach((c) => (c.style.strokeDashoffset = c.dataset.target))));
 
 RENDER.home = (el) => {
 	const s = dev.state; if (!ready()) { el.innerHTML = ''; return; }
@@ -1034,7 +1049,7 @@ dev.addEventListener('dpi-cycle', (e) => {
 	const d = e.detail; if (device === 'mouse') accentFromState();
 	if (store.get('kbFollowMouse', false) && kb.state.connected && kb.state.led) kb.setLight({ rgb: d.color, dazzle: false });
 	showOsd({ kind: 'dpi', dpi: d.dpi, stage: d.stage, count: d.count, color: d.color });
-	if (page === 'home' || page === 'dpi') rerender();
+	if (page === 'home' || page === 'dpi') { const sc = $('#page-' + page).scrollTop; rerender(); $('#page-' + page).scrollTop = sc; }
 });
 dev.addEventListener('profile-osd', (e) => showOsd({ kind: 'profile', profile: e.detail.profile, text: 'Переключено кнопкой мыши' }));
 dev.addEventListener('launch', (e) => {
@@ -1047,7 +1062,7 @@ dev.addEventListener('battery', () => {
 	const b = dev.state.battery;
 	if (!dev.state.demo) recordBattery(b);
 	invoke('set_tray_tooltip', { text: `AttackShark Control\nX11: ${b.percent}%${b.status === 3 ? ' (заряжается)' : ''}` });
-	if (page === 'home' || page === 'power') rerender();
+	if ((page === 'home' || page === 'power') && !updateBatteryWidgets()) rerender();
 });
 dev.addEventListener('state', () => { if (device === 'mouse') accentFromState(); renderProfiles(); if (!page.startsWith('kb-')) rerender(); });
 dev.addEventListener('connection', () => {

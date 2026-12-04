@@ -245,11 +245,11 @@ select.textbox option { background: #1b1d2e; }
 .mouse-art .shell { fill: url(#shellGrad); stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.2; }
 .mouse-art .seam { stroke: rgba(255, 255, 255, 0.22); stroke-width: 1.4; fill: none; }
 .mouse-art .wheel { fill: rgba(255, 255, 255, 0.85); }
-.mouse-art .led { fill: none; stroke: var(--led, var(--accent)); stroke-width: 3; filter: drop-shadow(0 0 8px var(--led, var(--accent))); }
-.mouse-art .led-glow { fill: var(--led, var(--accent)); opacity: 0.35; filter: blur(30px); }
+.mouse-art .led { fill: none; stroke: var(--led, var(--accent)); stroke-width: 3; stroke-linecap: round; }
+.mouse-art .led-glow { opacity: 0.9; }
 .mouse-art.breath .led, .mouse-art.breath .led-glow { animation: breath 3s ease-in-out infinite; }
 .mouse-art.neon .led { animation: neon 6s linear infinite; }
-.mouse-art.off .led, .mouse-art.off .led-glow { opacity: 0.06; filter: none; }
+.mouse-art.off .led, .mouse-art.off .led-glow { opacity: 0.06; }
 @keyframes breath { 50% { opacity: 0.12; } }
 @keyframes neon { 0% { stroke: #ff3b6b; } 25% { stroke: #ffd23b; } 50% { stroke: #3bffa0; } 75% { stroke: #3bb8ff; } 100% { stroke: #ff3b6b; } }
 .hero-info .model { font: 700 30px/1.05 'Inter Display', 'Inter'; letter-spacing: -0.02em; }
@@ -261,15 +261,16 @@ select.textbox option { background: #1b1d2e; }
 
 .battery-card { padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
 .ring { position: relative; width: 170px; height: 170px; }
-.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring svg { width: 100%; height: 100%; overflow: visible; }
 .ring .track { stroke: rgba(255, 255, 255, 0.09); }
-.ring .bar { stroke: url(#battGrad); stroke-linecap: round; transition: stroke-dashoffset 1.4s var(--spring); filter: drop-shadow(0 0 10px rgba(61, 255, 168, 0.55)); }
+.ring .bar { stroke: url(#battGrad); stroke-linecap: round; transition: stroke-dashoffset 1.4s var(--spring); }
+.ring .glow { stroke: url(#battGrad); stroke-linecap: round; opacity: 0.18; transition: stroke-dashoffset 1.4s var(--spring), opacity 0.6s; }
 .ring .center { position: absolute; inset: 0; display: grid; place-content: center; }
 .ring .big { font: 700 44px/1 'Inter Display', 'Inter'; letter-spacing: -0.03em; }
 .ring .big small { font-size: 20px; color: var(--text-2); margin-left: 2px; }
 .ring .state { font-size: 12.5px; color: var(--text-2); margin-top: 6px; }
-.ring.charging .bar { animation: chargeGlow 1.8s ease-in-out infinite; }
-@keyframes chargeGlow { 50% { filter: drop-shadow(0 0 22px rgba(61, 255, 168, 0.95)); } }
+.ring.charging .glow { animation: chargeGlow 1.8s ease-in-out infinite; }
+@keyframes chargeGlow { 50% { opacity: 0.45; } }
 
 .stat { padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; cursor: default; transition: transform 0.5s var(--spring); }
 .stat.click { cursor: pointer; }
@@ -300,7 +301,7 @@ select.textbox option { background: #1b1d2e; }
 .btn-art svg { width: 240px; height: 400px; overflow: visible; }
 .btn-art .part { fill: rgba(255, 255, 255, 0.06); stroke: rgba(255, 255, 255, 0.28); stroke-width: 1.3; cursor: pointer; transition: fill 0.3s, stroke 0.3s; }
 .btn-art .part:hover { fill: rgba(var(--accent-rgb), 0.25); }
-.btn-art .part.sel { fill: rgba(var(--accent-rgb), 0.5); stroke: #fff; filter: drop-shadow(0 0 12px rgba(var(--accent-rgb), 0.9)); }
+.btn-art .part.sel { fill: rgba(var(--accent-rgb), 0.55); stroke: #fff; }
 .btn-art .body { fill: url(#shellGrad2); stroke: rgba(255, 255, 255, 0.3); stroke-width: 1.2; }
 .btn-art .tag { font: 700 12px 'Inter'; fill: #fff; pointer-events: none; }
 .btn-art .tagbg { fill: rgba(0, 0, 0, 0.45); stroke: rgba(255, 255, 255, 0.35); }
