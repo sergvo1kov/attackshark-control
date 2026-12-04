@@ -87,7 +87,11 @@ fn find_device(api: &mut HidApi) -> Option<Found> {
                 info: DevInfo {
                     pid,
                     product,
-                    mode: if pid == PID_WIRED { "wired" } else { "wireless" },
+                    mode: if pid == PID_WIRED {
+                        "wired"
+                    } else {
+                        "wireless"
+                    },
                 },
             });
         }
@@ -147,9 +151,9 @@ fn spawn_worker(app: AppHandle) -> mpsc::Sender<Req> {
                                     let _ = c.set_blocking_mode(false);
                                 } else {
                                     same = false;
-                                    let e = api
-                                        .open_path(&f.ev)
-                                        .map_err(|e| format!("Не удалось открыть канал событий: {e}"))?;
+                                    let e = api.open_path(&f.ev).map_err(|e| {
+                                        format!("Не удалось открыть канал событий: {e}")
+                                    })?;
                                     let _ = e.set_blocking_mode(false);
                                     ev = Some(e);
                                 }
@@ -232,7 +236,10 @@ fn spawn_worker(app: AppHandle) -> mpsc::Sender<Req> {
     tx
 }
 
-async fn ask<T>(state: &State<'_, HidWorker>, make: impl FnOnce(oneshot::Sender<T>) -> Req) -> Result<T, String> {
+async fn ask<T>(
+    state: &State<'_, HidWorker>,
+    make: impl FnOnce(oneshot::Sender<T>) -> Req,
+) -> Result<T, String> {
     let (tx, rx) = oneshot::channel();
     state
         .tx
@@ -264,7 +271,11 @@ async fn hid_send_feature(state: State<'_, HidWorker>, data: Vec<u8>) -> Result<
 }
 
 #[tauri::command]
-async fn hid_get_feature(state: State<'_, HidWorker>, report_id: u8, length: usize) -> Result<Vec<u8>, String> {
+async fn hid_get_feature(
+    state: State<'_, HidWorker>,
+    report_id: u8,
+    length: usize,
+) -> Result<Vec<u8>, String> {
     ask(&state, |tx| Req::GetFeature(report_id, length, tx)).await?
 }
 
@@ -298,7 +309,9 @@ fn open_url(app: AppHandle, url: String) -> Result<(), String> {
     if !url.starts_with("https://") {
         return Err("Разрешены только https-ссылки".into());
     }
-    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -317,7 +330,9 @@ fn show_main(app: &AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main(app)
+        }))
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
@@ -330,7 +345,13 @@ pub fn run() {
                 tx: Mutex::new(spawn_worker(handle.clone())),
             });
 
-            let show = MenuItem::with_id(app, "show", "Открыть AttackShark Control", true, None::<&str>)?;
+            let show = MenuItem::with_id(
+                app,
+                "show",
+                "Открыть AttackShark Control",
+                true,
+                None::<&str>,
+            )?;
             let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
             let mut tray = TrayIconBuilder::with_id("main")
