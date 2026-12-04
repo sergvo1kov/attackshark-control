@@ -1,6 +1,7 @@
 // AttackShark Control — keyboard (Attack Shark X68HE) pages.
 import { SharkKeyboard, KB_LIGHT_MODES, KB_RATES, KEY_MODE, hidLabel } from './lib/keyboard.js';
 import { codeToUsage, modsFromEvent, comboLabel, isModifierCode } from './lib/keys.js';
+import { attachFx } from './lib/kb-fx.js';
 
 export const kb = new SharkKeyboard();
 
@@ -221,7 +222,8 @@ export function initKeyboard(ctx) {
 		const g = $('.grid', el);
 		const mc = card(`<h3>Эффект</h3><div class="modes kbmodes"></div>`);
 		for (const [v, n] of KB_LIGHT_MODES) {
-			const b = h(`<button class="mode ${L.mode === v ? 'sel' : ''}" style="--lc:${hex(L.rgb)}"><span class="pv ${v === 0 ? 'pv-off' : L.dazzle && v !== 1 ? 'pv-neon' : v === 2 ? 'pv-breath' : v === 1 ? 'pv-static' : 'pv-fx'}"></span><span class="nm">${n}</span></button>`);
+			const b = h(`<button class="mode fxmode ${L.mode === v ? 'sel' : ''}" style="--lc:${hex(L.rgb)}"><canvas class="fxc"></canvas><span class="nm">${n}</span></button>`);
+			attachFx($('canvas', b), v, () => kb.state.led ?? L);
 			b.onclick = () => { kb.setLight({ mode: v }); RENDER['kb-light'](el); el.classList.remove('enter'); };
 			$('.modes', mc).appendChild(b);
 		}
