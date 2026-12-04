@@ -3,7 +3,6 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -29,24 +28,39 @@ jobs:
       - name: Install Tauri CLI
         run: npm install
 
+      # A release is published automatically when the version in tauri.conf.json has no release yet.
+      - name: Check version
+        id: ver
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ] && ! gh release view "v$V" >/dev/null 2>&1; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build and publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.release == 'true'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'AttackShark Control ${{ github.ref_name }}'
+          tagName: v__VERSION__
+          releaseName: 'AttackShark Control v__VERSION__'
           releaseBody: 'Скачайте файл *-setup.exe ниже и запустите его. Когда выйдет новая версия, программа сообщит об этом в Настройках.'
           releaseDraft: false
           prerelease: false
 
       - name: Build
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        if: steps.ver.outputs.release != 'true'
         run: npx tauri build
 
       - name: Upload installer
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        if: steps.ver.outputs.release != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: AttackShark-Control-windows
