@@ -847,9 +847,20 @@ function appearanceCard() {
 	const lbl = h(`<div class="label" style="margin:14px 0 10px">${t('Анимация фона')}</div>`);
 	c.appendChild(lbl); c.appendChild(box);
 	const reset = h(`<button class="btn sm" style="margin-top:14px">${t('Сбросить оформление')}</button>`);
-	reset.onclick = () => { store.set('look', {}); applyLook(); { const pg = $('#page-settings'); RENDER.settings(pg); pg.classList.remove('enter'); } };
+	reset.onclick = () => { store.set('look', {}); applyLook(); rerenderSettings(); };
 	c.appendChild(reset);
 	return c;
+}
+
+/** Redraw the settings page in place, keeping the scroll position (no jump to the top). */
+async function rerenderSettings() {
+	const pg = $('#page-settings'); const y = pg.scrollTop;
+	const tmp = document.createElement('div');
+	await RENDER.settings(tmp); // build off-screen, then swap in one go
+	tmp.querySelectorAll('.stagger').forEach((x) => x.classList.remove('stagger'));
+	pg.replaceChildren(...tmp.childNodes);
+	pg.classList.remove('enter');
+	pg.scrollTop = y;
 }
 
 RENDER.settings = async (el) => {
@@ -878,7 +889,7 @@ RENDER.settings = async (el) => {
 	const up = card(`<h3>${t('Обновления')}</h3><p class="sub">${t('Новые версии публикуются на GitHub. Программа проверяет их при запуске.')}</p>`);
 	const urow = h(`<div class="card-row" style="border:0;padding:0;margin:0"><div><div class="label">${t('Версия')} <span class="num">${appVersion}</span></div><div class="hint" id="updText">${updateInfo ? (updateInfo.newer ? t('Доступна версия {0}', updateInfo.version) : t('У вас последняя версия')) : t('Ещё не проверялось')}</div></div></div>`);
 	const chk = h(`<button class="btn ghost sm">${t('{0}Проверить', ICON.refresh)}</button>`);
-	chk.onclick = async () => { chk.disabled = true; await checkUpdates(true); chk.disabled = false; RENDER.settings(el); el.classList.remove('enter'); };
+	chk.onclick = async () => { chk.disabled = true; await checkUpdates(true); chk.disabled = false; rerenderSettings(); };
 	urow.appendChild(chk); up.appendChild(urow);
 	if (updateInfo?.newer) {
 		const box = h(`<div class="update-box"><div style="flex:1"><div class="label">${t('Вышла версия {0}', esc(updateInfo.version))}</div><div class="hint">${esc((updateInfo.notes || '').slice(0, 160))}</div></div></div>`);
