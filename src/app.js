@@ -1,4 +1,4 @@
-// AttackShark Control — UI
+// AttackShark Control Center — UI
 import { t, tMaybe, translateDom, LANGS, lang, setLang, locale } from './lib/i18n.js';
 import {
 	SharkDevice, X11_BUTTONS, FirmwareAction as FA, MacroType, DPIChangeIndication, MOUSE_CODES, MOUSE_CODE_NAMES,
@@ -660,7 +660,7 @@ function openActionPicker(btn) {
 			const key = `${dev.state.profile}:${btn.slot}`;
 			let target = launchMap()[key] ?? '';
 			const box = h(`<div class="grid" style="gap:12px">
-				<div class="note"><span>🚀</span><span>${t('Кнопка запустит программу, файл или сайт. Это делает AttackShark Control, поэтому программа должна работать (можно свёрнутой в трей).')}</span></div>
+				<div class="note"><span>🚀</span><span>${t('Кнопка запустит программу, файл или сайт. Это делает AttackShark Control Center, поэтому программа должна работать (можно свёрнутой в трей).')}</span></div>
 				<div style="display:flex;gap:10px"><input class="textbox" style="flex:1" placeholder="${t('C:\\\\Games\\\\game.exe или https://…')}" value="${esc(target)}"><button class="btn ghost">${t('Обзор…')}</button></div>
 				<div><button class="btn primary">${t('Назначить')}</button></div></div>`);
 			const inp = $('input', box); const [browse, ok] = $$('button', box);
@@ -998,7 +998,7 @@ RENDER.settings = async (el) => {
 		g.appendChild(dg);
 	}
 
-	const ab = card(`<div class="about"><img src="assets/logo.png" alt=""><div><div class="t">AttackShark Control</div><div class="hint">${t('Конфигуратор для мыши Attack Shark X11 и клавиатуры X68HE.')}</div></div></div>
+	const ab = card(`<div class="about"><img src="assets/logo.png" alt=""><div><div class="t">AttackShark Control Center</div><div class="hint">${t('Конфигуратор для мыши Attack Shark X11 и клавиатуры X68HE.')}</div></div></div>
 		<div class="hint" style="margin-top:16px;line-height:1.7">${t('Протокол мыши основан на проекте')} <span class="link" data-url="https://github.com/HarukaYamamoto0/attack-shark-x11-driver">attack-shark-x11-driver</span> ${t('(MIT). Шрифт Inter (SIL OFL 1.1).')}<br>${t('Исходный код:')} <span class="link" data-url="https://github.com/${REPO}">github.com/${REPO}</span></div>`);
 	$$('.link', ab).forEach((l) => (l.onclick = () => invoke('open_url', { url: l.dataset.url })));
 	g.appendChild(ab);
@@ -1032,7 +1032,7 @@ let currentApp = '';
 RENDER.games = (el) => {
 	const R = rules();
 	const save = () => store.set('rules', R);
-	el.innerHTML = `<div class="page-head"><div><h1>${t('Игры')}</h1><p>${t('Автоматически включайте нужный профиль, когда запускается игра или программа. Работает, пока AttackShark Control открыт или свёрнут в трей.')}</p></div></div><div class="stagger grid"></div>`;
+	el.innerHTML = `<div class="page-head"><div><h1>${t('Игры')}</h1><p>${t('Автоматически включайте нужный профиль, когда запускается игра или программа. Работает, пока AttackShark Control Center открыт или свёрнут в трей.')}</p></div></div><div class="stagger grid"></div>`;
 	const g = $('.grid', el);
 	const top = card(`<h3>${t('Автопрофили')}</h3>`);
 	top.appendChild(row(t('Переключать профиль по активному окну'), currentApp ? `${t('Сейчас активно:')} <b class="num">${esc(currentApp)}</b>` : t('Окно отслеживается в фоне'), toggle(R.enabled, (v) => { R.enabled = v; save(); applyRules(true); })));
@@ -1255,7 +1255,7 @@ dev.addEventListener('battery', () => {
 	updatePill();
 	const b = dev.state.battery;
 	if (!dev.state.demo) recordBattery(b);
-	invoke('set_tray_tooltip', { text: `AttackShark Control\nX11: ${b.percent}%${b.status === 3 ? (' ' + t('(заряжается)') + '') : ''}` });
+	invoke('set_tray_tooltip', { text: `AttackShark Control Center\nX11: ${b.percent}%${b.status === 3 ? (' ' + t('(заряжается)') + '') : ''}` });
 	if ((page === 'home' || page === 'power') && !updateBatteryWidgets()) rerender();
 });
 dev.addEventListener('state', () => { if (device === 'mouse') accentFromState(); renderProfiles(); if (!page.startsWith('kb-')) rerender(); });
@@ -1263,7 +1263,7 @@ dev.addEventListener('connection', () => {
 	const s = dev.state;
 	updatePill(); renderProfiles(); updateSync(); renderSwitch(); updateOffline();
 	if (s.connected && !s.demo) setTimeout(firstMouseConnect, 800);
-	if (!s.connected) { invoke('set_tray_tooltip', { text: t('AttackShark Control: мышь не подключена') }); startScan(); }
+	if (!s.connected) { invoke('set_tray_tooltip', { text: t('AttackShark Control Center: мышь не подключена') }); startScan(); }
 });
 kb.addEventListener('connection', () => {
 	updatePill(); renderSwitch(); renderProfiles(); updateOffline(); updateSync();
@@ -1321,7 +1321,7 @@ kbCtx.afterFlash = () => setTimeout(startKbScan, 2500);
 $('#recoverBtn').onclick = () => kbCtx.recoverySheet();
 (async () => {
 	translateDom();
-	invoke('set_tray_menu', { open: t('Открыть AttackShark Control'), quit: t('Выход') }).catch(() => {});
+	invoke('set_tray_menu', { open: t('Открыть AttackShark Control Center'), quit: t('Выход') }).catch(() => {});
 	setDevice(device, false);
 	renderProfiles(); updatePill(); updateSync();
 	requestAnimationFrame(moveIndicator);

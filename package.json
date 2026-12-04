@@ -1,8 +1,8 @@
 {
   "name": "attackshark-control",
   "private": true,
-  "version": "0.4.6",
-  "description": "AttackShark Control — конфигуратор для Attack Shark X11",
+  "version": "0.4.7",
+  "description": "AttackShark Control Center — конфигуратор для Attack Shark X11",
   "license": "MIT",
   "scripts": {
     "tauri": "tauri",

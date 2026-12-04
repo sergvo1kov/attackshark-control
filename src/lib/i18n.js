@@ -1,4 +1,4 @@
-// AttackShark Control — translations. Russian strings are the keys; other languages map them.
+// AttackShark Control Center — translations. Russian strings are the keys; other languages map them.
 import en from '../lang/en.js';
 import uk from '../lang/uk.js';
 import es from '../lang/es.js';

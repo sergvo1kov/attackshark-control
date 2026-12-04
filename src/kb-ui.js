@@ -1,4 +1,4 @@
-// AttackShark Control — keyboard (Attack Shark X68HE) pages.
+// AttackShark Control Center — keyboard (Attack Shark X68HE) pages.
 import { t, locale } from './lib/i18n.js';
 const DEC = (0.5).toLocaleString(locale()).charAt(1);
 import { SharkKeyboard, KB_LIGHT_MODES, KB_RATES, KEY_MODE, hidLabel } from './lib/keyboard.js';

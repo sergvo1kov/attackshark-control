@@ -1,4 +1,4 @@
-// AttackShark Control — Attack Shark X68HE (Rongyuan RY5088) device layer.
+// AttackShark Control Center — Attack Shark X68HE (Rongyuan RY5088) device layer.
 //
 // Protocol (decoded from the official "Attack Shark Driver v4", cross-checked with public RY5088 notes):
 //   64-byte feature reports, report ID 0, vendor page 0xFFFF usage 2. Byte 0 = opcode, GET = SET | 0x80.

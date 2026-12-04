@@ -1,4 +1,4 @@
-// AttackShark Control — device layer.
+// AttackShark Control Center — device layer.
 // Wraps the protocol library with: a Tauri HID transport, a serialized/coalescing write queue,
 // per-profile state cache, X11-specific button slot mapping, and a demo (mock) device for previews.
 
@@ -403,7 +403,7 @@ export class SharkDevice extends EventTarget {
 	}
 
 	async importProfile(o) {
-		if (o?.format !== 'attackshark-control/x11-profile') throw new Error(t('Это не файл профиля AttackShark Control'));
+		if (o?.format !== 'attackshark-control/x11-profile') throw new Error(t('Это не файл профиля AttackShark Control Center'));
 		const s = this.state; const d = s.dpi; const L = s.light;
 		d.setActiveStages((1 << Math.max(1, Math.min(6, o.dpi.stages))) - 1);
 		o.dpi.values.forEach((v, i) => v && d.setDpiValue(i + 1, v));

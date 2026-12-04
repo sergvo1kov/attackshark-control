@@ -112,7 +112,7 @@ pub async fn export_file(app: AppHandle, name: String, content: String) -> Resul
         .file()
         .set_title("Сохранить профиль")
         .set_file_name(&name)
-        .add_filter("Профиль AttackShark Control", &["json"])
+        .add_filter("Профиль AttackShark Control Center", &["json"])
         .blocking_save_file()
         .and_then(|p| p.into_path().ok());
     match path {
@@ -129,7 +129,7 @@ pub async fn import_file(app: AppHandle) -> Result<Option<String>, String> {
         .dialog()
         .file()
         .set_title("Загрузить профиль")
-        .add_filter("Профиль AttackShark Control", &["json"])
+        .add_filter("Профиль AttackShark Control Center", &["json"])
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok());
     match path {

@@ -1,6 +1,6 @@
-<p align="center"><img src="src/assets/logo.png" width="96" alt="AttackShark Control"></p>
+<p align="center"><img src="src/assets/logo.png" width="96" alt="AttackShark Control Center"></p>
 
-<h1 align="center">AttackShark Control</h1>
+<h1 align="center">AttackShark Control Center</h1>
 
 <p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
 

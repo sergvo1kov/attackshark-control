@@ -1,4 +1,4 @@
-//! AttackShark Control — native side: window, tray, autostart and command registration.
+//! AttackShark Control Center — native side: window, tray, autostart and command registration.
 //! HID lives in `hid.rs`, desktop extras (OSD, launching, files) in `extras.rs`.
 
 mod extras;
@@ -99,14 +99,14 @@ pub fn run() {
             let show = MenuItem::with_id(
                 app,
                 "show",
-                "Открыть AttackShark Control",
+                "Открыть AttackShark Control Center",
                 true,
                 None::<&str>,
             )?;
             let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
             let mut tray = TrayIconBuilder::with_id("main")
-                .tooltip("AttackShark Control")
+                .tooltip("AttackShark Control Center")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -188,5 +188,5 @@ pub fn run() {
             extras::update_install
         ])
         .run(tauri::generate_context!())
-        .expect("error while running AttackShark Control");
+        .expect("error while running AttackShark Control Center");
 }
