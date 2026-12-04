@@ -23,8 +23,26 @@
         "shadow": true,
         "resizable": true,
         "windowEffects": {
-          "effects": ["acrylic", "blur"]
+          "effects": [
+            "acrylic",
+            "blur"
+          ]
         }
+      },
+      {
+        "label": "osd",
+        "url": "osd.html",
+        "title": "AttackShark OSD",
+        "width": 340,
+        "height": 110,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "resizable": false,
+        "shadow": false
       }
     ],
     "security": {
@@ -33,7 +51,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "publisher": "sergvo1kov",
     "shortDescription": "Конфигуратор мышей Attack Shark",
     "longDescription": "Современный конфигуратор для мыши Attack Shark X11: DPI, частота опроса, кнопки, макросы, подсветка, питание, профили.",
@@ -46,7 +66,10 @@
     ],
     "windows": {
       "nsis": {
-        "languages": ["Russian", "English"],
+        "languages": [
+          "Russian",
+          "English"
+        ],
         "displayLanguageSelector": false,
         "installMode": "currentUser"
       }

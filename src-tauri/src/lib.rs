@@ -4,6 +4,8 @@
 //! opened collections. Tauri commands talk to it through a channel, so nothing HID-related
 //! ever has to cross threads, and the event collection is polled in the same loop.
 
+mod extras;
+
 use std::ffi::CString;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -338,6 +340,8 @@ pub fn run() {
             Some(vec!["--minimized"]),
         ))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(CloseToTray(AtomicBool::new(true)))
         .setup(|app| {
             let handle = app.handle().clone();
@@ -378,6 +382,8 @@ pub fn run() {
             }
             tray.build(app)?;
 
+            extras::start_foreground_watcher(handle.clone());
+
             let minimized = std::env::args().any(|a| a == "--minimized");
             if !minimized {
                 show_main(&handle);
@@ -385,6 +391,9 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let to_tray = window
                     .app_handle()
@@ -410,7 +419,14 @@ pub fn run() {
             autostart_set,
             set_close_to_tray,
             open_url,
-            app_quit
+            app_quit,
+            extras::osd_show,
+            extras::osd_hide,
+            extras::launch,
+            extras::pick_program,
+            extras::export_file,
+            extras::import_file,
+            extras::notify
         ])
         .run(tauri::generate_context!())
         .expect("error while running AttackShark Control");

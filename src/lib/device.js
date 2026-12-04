@@ -205,6 +205,7 @@ export class SharkDevice extends EventTarget {
 		driver.productId = info.pid;
 		Object.assign(this.state, { connected: true, demo: !!info.demo, mode: info.pid === ConnectionMode.Wired ? 'wired' : 'wireless', product: info.product ?? 'Attack Shark X11' });
 
+		this.transport.onData((d) => this.handleRawEvent(d));
 		driver.on('batteryChange', (status, percent) => { this.state.battery = { status, percent }; this.emit('battery', this.state.battery); });
 		driver.on('profileChanged', (p) => { this.loadProfile(Number(p)).catch(() => {}); });
 		driver.on('error', () => this.handleLost());
@@ -362,6 +363,60 @@ export class SharkDevice extends EventTarget {
 		this.emit('state', this.state);
 	}
 
+	/* ---- raw firmware events not handled by the library ---- */
+	handleRawEvent(d) {
+		if (d.length !== 5 || d[0] !== 0x03) return;
+		const code = d[2];
+		if (code === 0x10 && d[3] >= 1 && d[3] <= 8 && this.state.dpi) { // DPI changed by a mouse button
+			this.state.dpi.setCurrentStage(d[3]);
+			this.emit('dpi-cycle', { stage: d[3], dpi: this.state.dpi.getDpiValue(d[3]), color: this.state.dpi.getRGB(d[3]), count: this.stageCount() });
+		} else if (code === 0x30) { // button bound to "launch program"
+			const slot = LAUNCH_INDEX_TO_SLOT[d[3]];
+			if (slot) this.emit('launch', { slot, pressed: d[4] === 0x00 });
+		} else if (code === 0x80 && d[3] < 5) {
+			this.emit('profile-osd', { profile: d[3] + 1 });
+		}
+	}
+
+	/* ---- experimental (protocol fields the PAW3311 may ignore) ---- */
+	setMotionSync(b) { this.state.dpi.setMotionSync(b); this.schedule('dpi'); }
+	setLod(v) { this.state.dpi.setLiftOffDistance(v); this.schedule('dpi'); }
+
+	/** Read-only probe of report 0x0B (device version); the format is not documented, so it returns raw bytes. */
+	async readVersionRaw() {
+		const buf = await this.read(ReportId.DEVICE_VERSION, ReportReadLength.DEVICE_VERSION, 0x01);
+		return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join(' ');
+	}
+
+	/* ---- export / import of the current profile ---- */
+	exportProfile() {
+		const s = this.state; const d = s.dpi; const L = s.light;
+		return {
+			format: 'attackshark-control/x11-profile', version: 1, profile: s.profile,
+			dpi: { stages: this.stageCount(), current: d.getCurrentStage(), values: d.getDpiValues().slice(0, 6), colors: d.getDpiColors().slice(0, 6),
+				indicator: (() => { try { return d.getDPIChangeIndication(); } catch { return 2; } })(), angleSnap: d.getAngleSnap(), ripple: d.getRippleControl() },
+			rate: s.rate,
+			light: { mode: L.lightMode, rgb: L.rgb, brightness: L.brightnessLevel, speed: L.ledSpeed, sleep: L.sleepTime, deepSleep: L.deepSleepTime, keyResponse: L.keyResponse },
+			buttons: Object.fromEntries(Object.entries(s.slots).map(([k, v]) => [k, v])),
+		};
+	}
+
+	async importProfile(o) {
+		if (o?.format !== 'attackshark-control/x11-profile') throw new Error('Это не файл профиля AttackShark Control');
+		const s = this.state; const d = s.dpi; const L = s.light;
+		d.setActiveStages((1 << Math.max(1, Math.min(6, o.dpi.stages))) - 1);
+		o.dpi.values.forEach((v, i) => v && d.setDpiValue(i + 1, v));
+		o.dpi.colors.forEach((c, i) => c && d.setRGB(i + 1, c));
+		d.setCurrentStage(Math.min(o.dpi.current, o.dpi.stages)); d.setDPIChangeIndication(o.dpi.indicator ?? 2);
+		d.setAngleSnap(!!o.dpi.angleSnap); d.setRippleControl(!!o.dpi.ripple);
+		s.rate = [125, 250, 500, 1000].includes(o.rate) ? o.rate : 1000;
+		L.setLightMode(o.light.mode); L.setRgb(o.light.rgb); L.setBrightnessLevel(o.light.brightness); L.setLedSpeed(o.light.speed);
+		L.setSleep(o.light.sleep); L.setDeepSleep(o.light.deepSleep); L.setKeyResponse(o.light.keyResponse);
+		for (const [k, v] of Object.entries(o.buttons ?? {})) if (Array.isArray(v) && v.length === 3) s.slots[Number(k)] = v.map(Number);
+		this.emit('state', s);
+		for (const k of ['dpi', 'light', 'rate', 'buttons']) await this.flush(k);
+	}
+
 	/* ---- profiles ---- */
 	async switchProfile(p) {
 		for (const k of [...this.timers.keys()]) { clearTimeout(this.timers.get(k)); await this.flush(k); }
@@ -379,6 +434,9 @@ export class SharkDevice extends EventTarget {
 		for (const k of ['dpi', 'light', 'rate', 'buttons']) await this.flush(k);
 	}
 }
+
+// event 0x30 button index → write slot (docs/messages/launch-program.md)
+const LAUNCH_INDEX_TO_SLOT = { 0x01: 1, 0x02: 2, 0x03: 3, 0x08: 6, 0x05: 7, 0x06: 8, 0x12: 17, 0x11: 18 };
 
 /* Helpers for macro recording */
 export const MOUSE_CODES = { 0: 0xf1, 2: 0xf2, 1: 0xf3, 3: 0xf4, 4: 0xf5 };
