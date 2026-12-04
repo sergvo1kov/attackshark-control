@@ -30,16 +30,11 @@ export function initKeyboard(ctx) {
 		}
 		if (live) {
 			const caps = new Map($$('.kcap', el).map((c) => [Number(c.dataset.pos), c]));
-			// The firmware stops streaming once a key drops under its dead zone, so the last report can be
-			// mid-travel. Release a key when the reports stop, or right away on a keyup while we have focus.
+			// The last report can be mid-travel; while the window has focus, a real keyup releases the key.
 			const timers = new Map();
 			const setD = (pos, d) => { const c = caps.get(pos); if (!c) return; c.style.setProperty('--d', d.toFixed(3)); c.classList.toggle('down', d > 0.03); };
-			const release = (pos) => { clearTimeout(timers.get(pos)); timers.delete(pos); setD(pos, 0); };
-			const onT = (e) => {
-				const { pos } = e.detail; const d = Math.min(1, e.detail.mm / 3.6);
-				setD(pos, d); clearTimeout(timers.get(pos));
-				if (d > 0) timers.set(pos, setTimeout(() => release(pos), 260)); else timers.delete(pos);
-			};
+			const release = (pos) => { timers.delete(pos); setD(pos, 0); };
+			const onT = (e) => { const { pos } = e.detail; const d = Math.min(1, e.detail.mm / 3.6); setD(pos, d); if (d > 0) timers.set(pos, 0); else timers.delete(pos); };
 			const MODBIT = { ControlLeft: 1, ShiftLeft: 2, AltLeft: 4, MetaLeft: 8, ControlRight: 16, ShiftRight: 32, AltRight: 64, MetaRight: 128 };
 			const byKey = new Map();
 			for (const k of keys) {
@@ -47,12 +42,11 @@ export function initKeyboard(ctx) {
 				if (hid) byKey.set('h' + hid, k.pos); else if (mods) byKey.set('m' + mods, k.pos);
 			}
 			const posOf = (ev) => byKey.get(MODBIT[ev.code] ? 'm' + MODBIT[ev.code] : 'h' + codeToUsage(ev.code));
-			const onDown = (ev) => { const p = posOf(ev); if (p != null && timers.has(p)) { clearTimeout(timers.get(p)); timers.set(p, setTimeout(() => release(p), 260)); } };
 			const onUp = (ev) => { const p = posOf(ev); if (p != null) release(p); };
 			const onBlur = () => { for (const p of [...timers.keys()]) release(p); };
 			kb.addEventListener('travel', onT);
-			addEventListener('keydown', onDown); addEventListener('keyup', onUp); addEventListener('blur', onBlur);
-			liveUnsub?.(); liveUnsub = () => { kb.removeEventListener('travel', onT); removeEventListener('keydown', onDown); removeEventListener('keyup', onUp); removeEventListener('blur', onBlur); onBlur(); };
+			addEventListener('keyup', onUp); addEventListener('blur', onBlur);
+			liveUnsub?.(); liveUnsub = () => { kb.removeEventListener('travel', onT); removeEventListener('keyup', onUp); removeEventListener('blur', onBlur); onBlur(); };
 			kb.setStream(true);
 		}
 		const caseEl = h(`<div class="kbd-case k-${store.get('kbColor', 'light')} ${ledOn ? 'lit' : ''}"></div>`);

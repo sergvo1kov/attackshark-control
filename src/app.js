@@ -27,7 +27,7 @@ const store = {
 	set(k, v) { try { localStorage.setItem('asc.' + k, JSON.stringify(v)); } catch {} },
 };
 /* ------------------------------ appearance ------------------------------ */
-const LOOK_DEFAULT = { theme: 'dark', blur: 100, glass: 100, win: 97, glow: 100, bg: 'flow' };
+const LOOK_DEFAULT = { theme: 'dark', effect: 'acrylic', tint: 42, blur: 100, glass: 100, glow: 100, bg: 'flow' };
 const look = () => ({ ...LOOK_DEFAULT, ...store.get('look', {}) });
 const lightMq = matchMedia('(prefers-color-scheme: light)');
 function applyLook(l = look()) {
@@ -37,9 +37,16 @@ function applyLook(l = look()) {
 	root.dataset.bg = l.bg;
 	root.style.setProperty('--blur-k', (l.blur / 100).toFixed(2));
 	root.style.setProperty('--glass-k', (l.glass / 100).toFixed(2));
-	root.style.setProperty('--win-a', (l.win / 100).toFixed(2));
+	root.style.setProperty('--tint-a', (l.tint / 100).toFixed(2));
 	root.style.setProperty('--blob-k', (l.glow / 100).toFixed(2));
+	if (isTauri && l.effect !== appliedEffect) {
+		appliedEffect = l.effect;
+		const w = T.window.getCurrentWindow();
+		const fx = { acrylic: ['acrylic', 'blur'], mica: ['mica', 'acrylic', 'blur'], blur: ['blur'] }[l.effect];
+		(fx ? w.setEffects({ effects: fx }) : w.clearEffects()).catch(() => {});
+	}
 }
+let appliedEffect = 'acrylic'; // set in tauri.conf.json
 function setLook(patch) { const l = { ...look(), ...patch }; store.set('look', l); applyLook(l); }
 lightMq.addEventListener?.('change', () => applyLook());
 applyLook();
@@ -88,11 +95,29 @@ function seg(options, value, onChange, cls = '') {
 	return el;
 }
 
-function range({ min, max, step = 1, value, fmt = (v) => v, unit = '', onInput, onChange, color }) {
+function range({ min, max, step = 1, value, fmt = (v) => v, unit = '', onInput, onChange, color, edit = false }) {
 	const wrap = h(`<div class="range-row"><div class="range ${color ? 'colorful' : ''}"><input type="range" min="${min}" max="${max}" step="${step}" value="${value}"></div><div class="range-val num"></div></div>`);
 	const input = wrap.querySelector('input'); const box = wrap.querySelector('.range'); const out = wrap.querySelector('.range-val');
 	if (color) box.style.setProperty('--c', color);
-	const sync = () => { const v = Number(input.value); box.style.setProperty('--p', ((v - min) / (max - min)) * 100 + '%'); out.innerHTML = `${fmt(v)}${unit ? `<small>${unit}</small>` : ''}`; };
+	let num = null;
+	if (edit) {
+		// the value next to the slider is a text field: type a number, Enter or click away to apply
+		out.innerHTML = `<input class="range-num num" inputmode="numeric" maxlength="6"><span class="range-unit"></span>`;
+		num = out.firstElementChild;
+		const commit = () => {
+			const raw = parseFloat(num.value.replace(',', '.').replace(/[^0-9.\-]/g, ''));
+			if (Number.isFinite(raw)) { input.value = Math.min(max, Math.max(min, Math.round(raw / step) * step)); onInput?.(Number(input.value)); onChange?.(Number(input.value)); }
+			sync();
+		};
+		num.addEventListener('focus', () => { num.value = String(Number(input.value)); num.select(); });
+		num.addEventListener('keydown', (e) => { if (e.key === 'Enter') num.blur(); else if (e.key === 'Escape') { num.value = ''; num.blur(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); input.value = Number(input.value) + (e.key === 'ArrowUp' ? step : -step); onInput?.(Number(input.value)); sync(); num.value = String(Number(input.value)); } });
+		num.addEventListener('blur', commit);
+	}
+	const sync = () => {
+		const v = Number(input.value); box.style.setProperty('--p', ((v - min) / (max - min)) * 100 + '%');
+		if (num) { if (document.activeElement !== num) num.value = fmt(v); }
+		else out.innerHTML = `${fmt(v)}${unit ? `<small>${unit}</small>` : ''}`;
+	};
 	input.addEventListener('input', () => { sync(); onInput?.(Number(input.value)); });
 	input.addEventListener('change', () => onChange?.(Number(input.value)));
 	sync();
@@ -245,9 +270,6 @@ function updateOffline() {
 /* ============================== title bar ============================== */
 if (isTauri) {
 	const w = T.window.getCurrentWindow();
-	document.body.classList.add('app-window');
-	const syncMax = async () => { try { document.documentElement.classList.toggle('maxed', await w.isMaximized()); } catch {} };
-	w.onResized?.(syncMax); syncMax();
 	$('#winMin').onclick = () => w.minimize();
 	$('#winMax').onclick = () => w.toggleMaximize();
 	$('#winClose').onclick = () => w.close();
@@ -370,9 +392,9 @@ const LIGHT_MODES = [
 function batteryRing(size = 170) {
 	const b = dev.state.battery; const pct = b?.percent ?? 0; const R = 70; const C = 2 * Math.PI * R;
 	return `<div class="ring ${b?.status === 3 ? 'charging' : ''}" style="width:${size}px;height:${size}px"><svg viewBox="0 0 160 160"><g transform="rotate(-90 80 80)">
-		<circle class="track" cx="80" cy="80" r="${R}" fill="none" stroke-width="11"/>
-		<circle class="glow" cx="80" cy="80" r="${R}" fill="none" stroke-width="20" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/>
-		<circle class="bar" cx="80" cy="80" r="${R}" fill="none" stroke-width="11" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/></g></svg>
+		<circle class="track" cx="80" cy="80" r="${R}" fill="none" stroke-width="6"/>
+		${[30, 22, 15, 10].map((w, i) => `<circle class="glow g${i}" cx="80" cy="80" r="${R}" fill="none" stroke-width="${w}" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/>`).join('')}
+		<circle class="bar" cx="80" cy="80" r="${R}" fill="none" stroke-width="6" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/></g></svg>
 		<div class="center"><div class="big num">${b ? pct : '—'}<small>${b ? '%' : ''}</small></div><div class="state">${batteryStateText(b)}</div></div></div>`;
 }
 const batteryStateText = (b) => (!b ? t('ожидаем данные…') : b.status === 3 ? t('заряжается') : b.status === 2 ? t('полностью заряжена') : t('от батареи'));
@@ -808,10 +830,13 @@ function appearanceCard() {
 		{ v: 'dark', label: t('Тёмная') }, { v: 'light', label: t('Светлая') }, { v: 'system', label: t('Системная') },
 	], L.theme, (v) => setLook({ theme: v }))));
 	const pct = (v) => Math.round(v) + '%';
-	c.appendChild(row(t('Размытие стекла'), t('Насколько сильно карточки размывают фон под собой'), range({ min: 0, max: 200, step: 5, value: L.blur, fmt: pct, onInput: (v) => setLook({ blur: v }) })));
-	c.appendChild(row(t('Плотность стекла'), t('Меньше — карточки прозрачнее, больше — плотнее'), range({ min: 30, max: 250, step: 5, value: L.glass, fmt: pct, onInput: (v) => setLook({ glass: v }) })));
-	c.appendChild(row(t('Непрозрачность окна'), t('Ниже 100% сквозь окно виден рабочий стол'), range({ min: 60, max: 100, step: 1, value: L.win, fmt: pct, onInput: (v) => setLook({ win: v }) })));
-	c.appendChild(row(t('Яркость бликов'), t('Насколько заметны цветные пятна на фоне'), range({ min: 0, max: 150, step: 5, value: L.glow, fmt: pct, onInput: (v) => setLook({ glow: v }) })));
+	c.appendChild(row(t('Размытие окна'), t('Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.'), seg([
+		{ v: 'acrylic', label: 'Acrylic' }, { v: 'mica', label: 'Mica' }, { v: 'blur', label: 'Blur' }, { v: 'none', label: t('Нет') },
+	], L.effect, (v) => setLook({ effect: v }))));
+	c.appendChild(row(t('Затемнение фона'), t('Насколько окно приглушает размытый рабочий стол'), range({ min: 0, max: 95, step: 1, value: L.tint, fmt: pct, edit: true, onInput: (v) => setLook({ tint: v }) })));
+	c.appendChild(row(t('Размытие стекла'), t('Насколько сильно карточки размывают фон под собой'), range({ min: 0, max: 200, step: 5, value: L.blur, fmt: pct, edit: true, onInput: (v) => setLook({ blur: v }) })));
+	c.appendChild(row(t('Плотность стекла'), t('Меньше — карточки прозрачнее, больше — плотнее'), range({ min: 30, max: 250, step: 5, value: L.glass, fmt: pct, edit: true, onInput: (v) => setLook({ glass: v }) })));
+	c.appendChild(row(t('Яркость бликов'), t('Насколько заметны цветные пятна на фоне'), range({ min: 0, max: 150, step: 5, value: L.glow, fmt: pct, edit: true, onInput: (v) => setLook({ glow: v }) })));
 	const modes = [['flow', t('Течение')], ['aurora', t('Сияние')], ['pulse', t('Пульс')], ['orbit', t('Орбита')], ['calm', t('Статичный')], ['off', t('Без бликов')]];
 	const box = h(`<div class="appearance-modes"></div>`);
 	for (const [v, n] of modes) {

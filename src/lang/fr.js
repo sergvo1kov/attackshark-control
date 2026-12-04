@@ -621,5 +621,10 @@ export default {
 	"HID-поток остановлен": "Thread HID arrêté",
 	"Нет ответа от HID-потока": "Pas de réponse du thread HID",
 	"Сначала загрузите прошивку": "Chargez d'abord le firmware",
-	"Разрешены только https-ссылки": "Seuls les liens https sont autorisés"
+	"Разрешены только https-ссылки": "Seuls les liens https sont autorisés",
+	"Размытие окна": "Flou de la fenêtre",
+	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "Comment Windows floute le bureau derrière la fenêtre. Mica fonctionne sous Windows 11.",
+	"Нет": "Aucun",
+	"Затемнение фона": "Assombrissement du fond",
+	"Насколько окно приглушает размытый рабочий стол": "À quel point la fenêtre atténue le bureau flouté"
 };
