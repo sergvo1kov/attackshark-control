@@ -27,7 +27,15 @@ const store = {
 	set(k, v) { try { localStorage.setItem('asc.' + k, JSON.stringify(v)); } catch {} },
 };
 /* ------------------------------ appearance ------------------------------ */
-const LOOK_DEFAULT = { theme: 'dark', effect: 'acrylic', tint: 42, blur: 100, glass: 100, glow: 100, bg: 'flow' };
+const LOOK_DEFAULT = { theme: 'dark', effect: 'acrylic', tint: 42, blur: 100, glass: 100, glow: 100, bg: 'flow', palette: 'auto' };
+// background glow colours; 'auto' follows the device accent colour
+const PALETTES = {
+	ocean: ['#1e6bff', '#19d3ff', '#3dffc2'],
+	sunset: ['#ff5e3a', '#ff2e88', '#ffc24d'],
+	aurora: ['#3dffa8', '#7c5cff', '#19d3ff'],
+	neon: ['#ff2bd6', '#6a3dff', '#00f0ff'],
+	mono: ['#8b93b8', '#c9cfe8', '#5a6288'],
+};
 const look = () => ({ ...LOOK_DEFAULT, ...store.get('look', {}) });
 const lightMq = matchMedia('(prefers-color-scheme: light)');
 function applyLook(l = look()) {
@@ -39,6 +47,8 @@ function applyLook(l = look()) {
 	root.style.setProperty('--glass-k', (l.glass / 100).toFixed(2));
 	root.style.setProperty('--tint-a', (l.tint / 100).toFixed(2));
 	root.style.setProperty('--blob-k', (l.glow / 100).toFixed(2));
+	const pal = PALETTES[l.palette];
+	['--blob1', '--blob2', '--blob3'].forEach((v, i) => (pal ? root.style.setProperty(v, pal[i]) : root.style.removeProperty(v)));
 	if (isTauri && l.effect !== appliedEffect) {
 		appliedEffect = l.effect;
 		const w = T.window.getCurrentWindow();
@@ -148,7 +158,7 @@ function toast(text, err = false) {
 
 /* sheet (modal) */
 let sheetClose = null;
-function openSheet(title, body, foot) {
+function openSheet(title, body, foot, onClose) {
 	const sheet = $('#sheet'); const scrim = $('#scrim');
 	sheet.innerHTML = `<div class="sheet-head"><h2>${title}</h2><button class="icon-btn" data-x><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sheet-body"></div><div class="sheet-foot"></div>`;
 	sheet.querySelector('.sheet-body').appendChild(body);
@@ -158,6 +168,7 @@ function openSheet(title, body, foot) {
 		sheet.classList.add('out'); scrim.classList.add('out');
 		setTimeout(() => { sheet.hidden = true; scrim.hidden = true; sheet.innerHTML = ''; }, 220);
 		sheetClose = null; document.removeEventListener('keydown', onEsc);
+		onClose?.();
 	};
 	const onEsc = (e) => { if (e.key === 'Escape' && !sheet.querySelector('.capture:focus')) close(); };
 	document.addEventListener('keydown', onEsc);
@@ -229,12 +240,21 @@ function go(p, force = false) {
 	if (p === page && !force) return;
 	kbApi?.onPageLeave?.(page, p);
 	const prev = $(`#page-${page}`); const next = $(`#page-${p}`);
-	$$('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === p));
-	moveIndicator();
-	if (prev && prev !== next) { prev.classList.remove('enter'); prev.classList.add('leave'); setTimeout(() => { prev.hidden = true; prev.classList.remove('leave'); }, 200); }
-	page = p;
-	RENDER[p]?.(next);
-	setTimeout(() => { next.hidden = false; next.scrollTop = 0; next.classList.remove('enter'); void next.offsetWidth; next.classList.add('enter'); clearTimeout(next._enterT); next._enterT = setTimeout(() => next.classList.remove('enter'), 950); }, prev && prev !== next ? 140 : 0);
+	const swap = () => {
+		$$('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === p));
+		moveIndicator();
+		if (prev && prev !== next) { prev.classList.remove('enter', 'leave'); prev.hidden = true; }
+		page = p;
+		RENDER[p]?.(next);
+		next.hidden = false; next.scrollTop = 0;
+		next.classList.remove('enter'); void next.offsetWidth; next.classList.add('enter');
+		clearTimeout(next._enterT); next._enterT = setTimeout(() => next.classList.remove('enter'), 950);
+	};
+	// Cross-fade whole-window snapshots: fading the page itself (opacity) makes nested glass flash light.
+	if (prev && prev !== next && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		try { document.startViewTransition(swap); return; } catch {}
+	}
+	swap();
 }
 function moveIndicator() {
 	const a = $('.nav-item.active'); if (!a) { $('#navIndicator').style.opacity = 0; return; }
@@ -334,6 +354,19 @@ const mouseColor = () => store.get('mouseColor', 'white');
 const MOUSE_SKINS = [['white', t('Белая')], ['black', t('Чёрная')], ['red', t('Красная')]];
 const KB_SKINS = [['light', t('Белая')], ['dark', t('Чёрная')]];
 /** First connection of a device: ask which colour it is (white is pre-selected). */
+/** 2.4G receiver: after installing the app the mouse may not move until the receiver is replugged. */
+function dongleTip(then) {
+	const body = h(`<div><p class="sub" style="margin:0">${t('Если после установки программы мышь не двигает курсор, переподключите ресивер:')}</p>
+		<ol class="tip-steps"><li>${t('Выньте 2.4G-ресивер из USB-порта')}</li><li>${t('Подождите 1–2 секунды')}</li><li>${t('Вставьте его обратно')}</li></ol>
+		<p class="hint" style="margin:10px 0 0">${t('Иногда это нужно сделать дважды. Обычно такое бывает только один раз, сразу после установки.')}</p></div>`);
+	const ok = h(`<button class="btn primary">${t('Понятно')}</button>`);
+	const close = openSheet(t('Мышь не двигается?'), body, ok, then);
+	ok.onclick = () => close();
+}
+function firstMouseConnect() {
+	if (dev.state.mode === 'wireless' && !store.get('dongleTipShown', false)) { store.set('dongleTipShown', true); dongleTip(() => setTimeout(() => askSkin('mouse'), 350)); }
+	else askSkin('mouse');
+}
 function askSkin(kind) {
 	const key = kind === 'mouse' ? 'mouseColorAsked' : 'kbColorAsked';
 	if (store.get(key, false)) return;
@@ -429,6 +462,7 @@ RENDER.home = (el) => {
 						<span class="chip">${t('Профиль')} <b>${s.profile}</b></span>
 						<span class="chip">${t('Опрос')} <b class="num">${t('{0} Гц', s.rate)}</b></span>
 						${s.demo ? t('<span class="chip"><b>Демо-режим</b></span>') : ''}
+						${s.mode === 'wireless' ? `<button class="link-btn" data-dongle>${t('Мышь не двигается?')}</button>` : ''}
 					</div>
 				</div>
 			</div>
@@ -447,6 +481,7 @@ RENDER.home = (el) => {
 	$('#statDpi', el).onclick = () => { const next = (cur % n) + 1; dev.setCurrentStage(next); accentFromState(); RENDER.home(el); };
 	$$('[data-go]', el).forEach((x) => (x.onclick = () => go(x.dataset.go)));
 	animateRings(el);
+	$('[data-dongle]', el)?.addEventListener('click', () => dongleTip());
 };
 
 /* ============================== DPI ============================== */
@@ -846,6 +881,15 @@ function appearanceCard() {
 	}
 	const lbl = h(`<div class="label" style="margin:14px 0 10px">${t('Анимация фона')}</div>`);
 	c.appendChild(lbl); c.appendChild(box);
+	const pals = h(`<div class="palettes"></div>`);
+	const palNames = [['auto', t('Как у устройства')], ['ocean', t('Океан')], ['sunset', t('Закат')], ['aurora', t('Северное сияние')], ['neon', t('Неон')], ['mono', t('Графит')]];
+	for (const [v, n] of palNames) {
+		const cols = PALETTES[v] ?? ['var(--accent)', 'var(--accent-2)', '#ff4fd8'];
+		const b = h(`<button class="pal ${L.palette === v ? 'active' : ''}"><span class="dots">${cols.map((c2) => `<i style="background:${c2}"></i>`).join('')}</span>${n}</button>`);
+		b.onclick = () => { setLook({ palette: v }); pals.querySelectorAll('.pal').forEach((x) => x.classList.toggle('active', x === b)); };
+		pals.appendChild(b);
+	}
+	c.appendChild(h(`<div class="label" style="margin:16px 0 10px">${t('Цвет бликов')}</div>`)); c.appendChild(pals);
 	const reset = h(`<button class="btn sm" style="margin-top:14px">${t('Сбросить оформление')}</button>`);
 	reset.onclick = () => { store.set('look', {}); applyLook(); rerenderSettings(); };
 	c.appendChild(reset);
@@ -1211,7 +1255,7 @@ dev.addEventListener('state', () => { if (device === 'mouse') accentFromState();
 dev.addEventListener('connection', () => {
 	const s = dev.state;
 	updatePill(); renderProfiles(); updateSync(); renderSwitch(); updateOffline();
-	if (s.connected && !s.demo) setTimeout(() => askSkin('mouse'), 800);
+	if (s.connected && !s.demo) setTimeout(firstMouseConnect, 800);
 	if (!s.connected) { invoke('set_tray_tooltip', { text: t('AttackShark Control: мышь не подключена') }); startScan(); }
 });
 kb.addEventListener('connection', () => {

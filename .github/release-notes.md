@@ -1,26 +1,23 @@
 ## Что нового
-- Интерфейс на 10 языках: русский, украинский, английский, испанский, итальянский, немецкий, французский, польский, китайский, японский
-- Светлая, тёмная и системная тема
-- Настройки размытия окна: Acrylic, Mica или Blur, затемнение фона, размытие и плотность стекла
-- Шесть анимаций фона и яркость бликов, значения ползунков можно вводить с клавиатуры
-- Обновление прямо из программы: новая версия ставится поверх текущей, настройки сохраняются
-- Мягче кольцо заряда, тени больше не обрезаются, настройки не прыгают наверх после проверки обновлений
+- Цвет бликов фона: как у устройства, «Океан», «Закат», «Северное сияние», «Неон», «Графит»
+- При смене вкладок и устройства стекло и значки больше не вспыхивают светлым
+- Список в настройках плавно растворяется у верхнего и нижнего края вместо резкой обрезки
+- Подсказка для 2.4G-ресивера: если мышь не двигается после установки, переподключите ресивер. Открыть её снова можно в «Обзоре»
+- Обновление прямо из программы, 10 языков, светлая тема и настройки размытия окна (с версии 0.4.0)
 
 ## Що нового
-- Інтерфейс 10 мовами: українська, російська, англійська, іспанська, італійська, німецька, французька, польська, китайська, японська
-- Світла, темна й системна тема
-- Налаштування розмиття вікна: Acrylic, Mica або Blur, затемнення фону, розмиття й щільність скла
-- Шість анімацій фону та яскравість відблисків, значення повзунків можна вводити з клавіатури
-- Оновлення прямо з програми: нова версія встановлюється поверх поточної, налаштування зберігаються
-- М'якше кільце заряду, тіні більше не обрізаються, налаштування не стрибають угору після перевірки оновлень
+- Колір відблисків фону: як у пристрою, «Океан», «Захід сонця», «Північне сяйво», «Неон», «Графіт»
+- Під час зміни вкладок і пристрою скло та значки більше не спалахують світлим
+- Список у налаштуваннях плавно розчиняється біля верхнього й нижнього краю замість різкої обрізки
+- Підказка для 2.4G-ресивера: якщо миша не рухається після встановлення, перепідключіть ресивер. Відкрити її знову можна в «Огляді»
+- Оновлення прямо з програми, 10 мов, світла тема й налаштування розмиття вікна (з версії 0.4.0)
 
 ## What's new
-- Interface in 10 languages: English, Russian, Ukrainian, Spanish, Italian, German, French, Polish, Chinese, Japanese
-- Light, dark and system theme
-- Window blur settings: Acrylic, Mica or Blur, background dimming, glass blur and density
-- Six background animations and glow intensity; slider values can be typed in
-- In-app updates: the new version installs over the current one and keeps your settings
-- Softer battery ring, card shadows no longer cut off, settings no longer jump to the top after checking for updates
+- Background glow colors: match the device, Ocean, Sunset, Northern lights, Neon, Graphite
+- Glass and icons no longer flash light when switching tabs or devices
+- Settings fade out at the top and bottom edges instead of being cut off
+- 2.4G receiver tip: if the mouse doesn't move after installing, replug the receiver. It can be reopened from Overview
+- In-app updates, 10 languages, light theme and window blur settings (since 0.4.0)
 
 ---
 Download the `*-setup.exe` below and run it, or press **Update** in the app's settings. Supports the Attack Shark X11 mouse and the X68HE keyboard.

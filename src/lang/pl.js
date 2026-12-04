@@ -626,5 +626,18 @@ export default {
 	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "Jak Windows rozmywa pulpit za oknem programu. Mica działa w Windows 11.",
 	"Нет": "Brak",
 	"Затемнение фона": "Przyciemnienie tła",
-	"Насколько окно приглушает размытый рабочий стол": "Jak mocno okno wycisza rozmyty pulpit"
+	"Насколько окно приглушает размытый рабочий стол": "Jak mocno okno wycisza rozmyty pulpit",
+	"Как у устройства": "Jak urządzenie",
+	"Океан": "Ocean",
+	"Закат": "Zachód słońca",
+	"Северное сияние": "Zorza polarna",
+	"Графит": "Grafit",
+	"Цвет бликов": "Kolor poświaty",
+	"Если после установки программы мышь не двигает курсор, переподключите ресивер:": "Jeśli po instalacji programu kursor się nie rusza, podłącz odbiornik ponownie:",
+	"Выньте 2.4G-ресивер из USB-порта": "Wyjmij odbiornik 2.4G z portu USB",
+	"Подождите 1–2 секунды": "Odczekaj 1–2 sekundy",
+	"Вставьте его обратно": "Włóż go z powrotem",
+	"Иногда это нужно сделать дважды. Обычно такое бывает только один раз, сразу после установки.": "Czasem trzeba to zrobić dwa razy. Zwykle zdarza się to tylko raz, zaraz po instalacji.",
+	"Понятно": "Rozumiem",
+	"Мышь не двигается?": "Mysz się nie rusza?"
 };

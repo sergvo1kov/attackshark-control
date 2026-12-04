@@ -626,5 +626,18 @@ export default {
 	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "Cómo desenfoca Windows el escritorio detrás de la ventana. Mica funciona en Windows 11.",
 	"Нет": "Ninguno",
 	"Затемнение фона": "Oscurecer el fondo",
-	"Насколько окно приглушает размытый рабочий стол": "Cuánto atenúa la ventana el escritorio desenfocado"
+	"Насколько окно приглушает размытый рабочий стол": "Cuánto atenúa la ventana el escritorio desenfocado",
+	"Как у устройства": "Como el dispositivo",
+	"Океан": "Océano",
+	"Закат": "Atardecer",
+	"Северное сияние": "Aurora boreal",
+	"Графит": "Grafito",
+	"Цвет бликов": "Color de los destellos",
+	"Если после установки программы мышь не двигает курсор, переподключите ресивер:": "Si el cursor no se mueve tras instalar la aplicación, vuelve a conectar el receptor:",
+	"Выньте 2.4G-ресивер из USB-порта": "Desconecta el receptor 2.4G del puerto USB",
+	"Подождите 1–2 секунды": "Espera 1–2 segundos",
+	"Вставьте его обратно": "Vuelve a conectarlo",
+	"Иногда это нужно сделать дважды. Обычно такое бывает только один раз, сразу после установки.": "A veces hay que hacerlo dos veces. Normalmente solo ocurre una vez, justo después de instalar.",
+	"Понятно": "Entendido",
+	"Мышь не двигается?": "¿El ratón no se mueve?"
 };

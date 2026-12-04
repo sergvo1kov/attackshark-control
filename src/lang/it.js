@@ -626,5 +626,18 @@ export default {
 	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "Come Windows sfoca il desktop dietro la finestra. Mica funziona su Windows 11.",
 	"Нет": "Nessuna",
 	"Затемнение фона": "Oscuramento dello sfondo",
-	"Насколько окно приглушает размытый рабочий стол": "Quanto la finestra attenua il desktop sfocato"
+	"Насколько окно приглушает размытый рабочий стол": "Quanto la finestra attenua il desktop sfocato",
+	"Как у устройства": "Come il dispositivo",
+	"Океан": "Oceano",
+	"Закат": "Tramonto",
+	"Северное сияние": "Aurora boreale",
+	"Графит": "Grafite",
+	"Цвет бликов": "Colore dei bagliori",
+	"Если после установки программы мышь не двигает курсор, переподключите ресивер:": "Se dopo l'installazione dell'app il cursore non si muove, ricollega il ricevitore:",
+	"Выньте 2.4G-ресивер из USB-порта": "Scollega il ricevitore 2.4G dalla porta USB",
+	"Подождите 1–2 секунды": "Attendi 1–2 secondi",
+	"Вставьте его обратно": "Ricollegalo",
+	"Иногда это нужно сделать дважды. Обычно такое бывает только один раз, сразу после установки.": "A volte bisogna farlo due volte. Di solito succede solo una volta, subito dopo l'installazione.",
+	"Понятно": "Capito",
+	"Мышь не двигается?": "Il mouse non si muove?"
 };

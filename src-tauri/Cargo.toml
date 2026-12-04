@@ -1,6 +1,6 @@
 [package]
 name = "attackshark-control"
-version = "0.4.3"
+version = "0.4.4"
 description = "AttackShark Control — конфигуратор мышей Attack Shark"
 authors = ["sergvo1kov"]
 license = "MIT"

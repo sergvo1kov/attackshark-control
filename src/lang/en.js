@@ -626,5 +626,18 @@ export default {
 	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "How Windows blurs the desktop behind the app window. Mica works on Windows 11.",
 	"Нет": "None",
 	"Затемнение фона": "Background dimming",
-	"Насколько окно приглушает размытый рабочий стол": "How much the window mutes the blurred desktop"
+	"Насколько окно приглушает размытый рабочий стол": "How much the window mutes the blurred desktop",
+	"Как у устройства": "Match the device",
+	"Океан": "Ocean",
+	"Закат": "Sunset",
+	"Северное сияние": "Northern lights",
+	"Графит": "Graphite",
+	"Цвет бликов": "Glow color",
+	"Если после установки программы мышь не двигает курсор, переподключите ресивер:": "If the cursor doesn't move after installing the app, replug the receiver:",
+	"Выньте 2.4G-ресивер из USB-порта": "Unplug the 2.4G receiver from the USB port",
+	"Подождите 1–2 секунды": "Wait 1–2 seconds",
+	"Вставьте его обратно": "Plug it back in",
+	"Иногда это нужно сделать дважды. Обычно такое бывает только один раз, сразу после установки.": "Sometimes this has to be done twice. Usually it happens only once, right after installation.",
+	"Понятно": "Got it",
+	"Мышь не двигается?": "Mouse not moving?"
 };
