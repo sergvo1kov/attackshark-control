@@ -2,6 +2,7 @@
 //! HID lives in `hid.rs`, desktop extras (OSD, launching, files) in `extras.rs`.
 
 mod extras;
+mod firmware;
 mod hid;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -79,6 +80,7 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             app.manage(hid::spawn_worker(handle.clone()));
+            app.manage(firmware::FwStore::default());
 
             let show = MenuItem::with_id(
                 app,
@@ -150,6 +152,11 @@ pub fn run() {
             hid::kb_close,
             hid::kb_send,
             hid::kb_get,
+            hid::kb_boot_scan,
+            hid::kb_fw_flash,
+            firmware::kb_fw_check,
+            firmware::kb_fw_download,
+            firmware::kb_fw_pick_file,
             set_tray_tooltip,
             autostart_get,
             autostart_set,

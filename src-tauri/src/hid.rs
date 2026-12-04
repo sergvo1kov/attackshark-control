@@ -41,10 +41,12 @@ const KB_USAGE_EVENTS: u16 = 1;
 /// Mouse: only known reports may be written. Report 0x10 reboots the X11 into its bootloader.
 const MOUSE_WRITABLE: [u8; 10] = [0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0xA0];
 
-/// Keyboard: allow-list of opcodes. Everything else is refused, in particular factory reset
-/// (0x01), bootloader entry (0x7F, 0x30), flash/display erase (0xAC, 0x2C), calibration
-/// (0x1C, 0x1E), the SKU (0x50) and the firmware transfer opcodes.
-const KB_ALLOWED: [u8; 26] = [
+/// Keyboard: allow-list of opcodes. Everything else is refused, in particular bootloader entry
+/// (0x7F, 0x30 — only the dedicated flasher below may send it), flash/display erase (0xAC, 0x2C),
+/// the SKU (0x50) and the firmware transfer opcodes. Factory reset (0x01) and calibration
+/// (0x1C, 0x1E) are allowed; the UI guards them with confirmations.
+const KB_ALLOWED: [u8; 29] = [
+    0x01, 0x1C, 0x1E, // reset, min / max calibration
     0x03, 0x04, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x10, 0x1B, 0x65, // SET
     0x80, 0x83, 0x84, 0x86, 0x87, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8F, 0x90, 0x91, 0xE5, // GET
 ];
@@ -124,6 +126,142 @@ fn find_keyboard(api: &HidApi) -> Option<Found> {
     None
 }
 
+/// USB IDs the RY5088 bootloader enumerates with (from the official driver).
+const KB_BOOT_IDS: [(u16, u16); 5] = [
+    (0x3151, 0x502A),
+    (0x3151, 0x4036),
+    (0x046A, 0x012E),
+    (0x046A, 0x0130),
+    (0x3151, 0x504D),
+];
+
+fn find_boot(api: &HidApi) -> Option<CString> {
+    let devs: Vec<_> = api
+        .device_list()
+        .filter(|d| KB_BOOT_IDS.contains(&(d.vendor_id(), d.product_id())))
+        .collect();
+    devs.iter()
+        .find(|d| d.usage_page() >= 0xFF00)
+        .or(devs.first())
+        .map(|d| d.path().to_owned())
+}
+
+fn flash_progress(app: &AppHandle, stage: &str, progress: f64) {
+    let _ = app.emit(
+        "kb-flash",
+        serde_json::json!({ "stage": stage, "progress": progress }),
+    );
+}
+
+/// Port of the official `boot_usb` + `upgrade_dev`: reboot into the bootloader, send the image
+/// after the 20 KiB header in 64-byte packets, then a summary packet with a 32-bit byte sum.
+fn flash_keyboard(
+    app: &AppHandle,
+    api: &mut HidApi,
+    kb: &mut Slot,
+    fw: &[u8],
+) -> Result<(), String> {
+    use crate::firmware::FW_OFFSET;
+    if fw.len() <= FW_OFFSET + 4096 {
+        return Err("Файл прошивки повреждён".into());
+    }
+    let payload = &fw[FW_OFFSET..];
+    let _ = api.refresh_devices();
+    let boot_path = match find_boot(api) {
+        Some(p) => p, // already in the bootloader (recovery)
+        None => {
+            let dev = kb.cmd.as_ref().ok_or("Клавиатура не подключена")?;
+            flash_progress(app, "boot", 0.0);
+            let cmd = [0x7Fu8, 0x55, 0xAA, 0x55, 0xAA, 0x00, 0x00];
+            let sum: u32 = cmd.iter().map(|b| *b as u32).sum();
+            let mut pkt = [0u8; 65];
+            pkt[1..8].copy_from_slice(&cmd);
+            pkt[8] = 0xFF - (sum & 0xFF) as u8;
+            let _ = dev.send_feature_report(&pkt); // the board reboots right away, an error here is expected
+            kb.clear();
+            thread::sleep(Duration::from_millis(1000));
+            let mut found = None;
+            for _ in 0..100 {
+                thread::sleep(Duration::from_millis(500));
+                let _ = api.refresh_devices();
+                if let Some(p) = find_boot(api) {
+                    found = Some(p);
+                    break;
+                }
+            }
+            found.ok_or("Клавиатура не перешла в режим загрузчика")?
+        }
+    };
+    thread::sleep(Duration::from_millis(300));
+    let boot = api
+        .open_path(&boot_path)
+        .map_err(|e| format!("Не удалось открыть загрузчик: {e}"))?;
+    let send = |data: &[u8]| -> Result<(), String> {
+        let mut b = [0u8; 65];
+        let n = data.len().min(64);
+        b[1..1 + n].copy_from_slice(&data[..n]);
+        boot.send_feature_report(&b)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    };
+    let read = || -> Result<Vec<u8>, String> {
+        let mut b = [0u8; 65];
+        boot.get_feature_report(&mut b).map_err(|e| e.to_string())?;
+        Ok(b[1..].to_vec())
+    };
+    let len = payload.len();
+    let n = (len + 63) / 64;
+    let init = [
+        0xBA,
+        0xC0,
+        (n & 0xFF) as u8,
+        ((n >> 8) & 0xFF) as u8,
+        (len & 0xFF) as u8,
+        ((len >> 8) & 0xFF) as u8,
+        ((len >> 16) & 0xFF) as u8,
+    ];
+    let mut ready = false;
+    for _ in 0..10 {
+        thread::sleep(Duration::from_millis(10));
+        if send(&init).is_ok() {
+            thread::sleep(Duration::from_millis(10));
+            if read().is_ok() {
+                ready = true;
+                break;
+            }
+        }
+        thread::sleep(Duration::from_millis(1000));
+    }
+    if !ready {
+        return Err("Загрузчик не отвечает".into());
+    }
+    for i in 0..n {
+        thread::sleep(Duration::from_millis(10));
+        send(&payload[i * 64..((i + 1) * 64).min(len)])
+            .map_err(|e| format!("Обрыв на блоке {i}/{n}: {e}"))?;
+        if i % 16 == 0 {
+            flash_progress(app, "write", i as f64 / n as f64);
+        }
+    }
+    let sum: u32 = payload.iter().fold(0u32, |a, b| a.wrapping_add(*b as u32));
+    let mut fin = vec![0xBA, 0xC2, (n & 0xFF) as u8, ((n >> 8) & 0xFF) as u8];
+    fin.extend_from_slice(&sum.to_le_bytes());
+    fin.extend_from_slice(&(len as u32).to_le_bytes());
+    thread::sleep(Duration::from_millis(10));
+    send(&fin)?;
+    thread::sleep(Duration::from_millis(100));
+    let r = read()?;
+    flash_progress(app, "verify", 1.0);
+    if r.get(4) == Some(&0x55) {
+        Ok(())
+    } else {
+        Err(format!(
+            "Загрузчик не подтвердил прошивку (ответ {:02X?})",
+            &r[..8.min(r.len())]
+        ))
+    }
+}
+
 fn product_name(s: Option<&str>, fallback: &str) -> String {
     s.map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -138,6 +276,8 @@ pub enum Req {
     Close(Kind, oneshot::Sender<()>),
     SendFeature(Kind, Vec<u8>, oneshot::Sender<Result<usize, String>>),
     GetFeature(Kind, u8, usize, oneshot::Sender<Result<Vec<u8>, String>>),
+    BootScan(oneshot::Sender<bool>),
+    Flash(Vec<u8>, oneshot::Sender<Result<(), String>>),
 }
 
 pub struct HidWorker {
@@ -309,6 +449,21 @@ pub fn spawn_worker(app: AppHandle) -> HidWorker {
                             let slot = if kind == Kind::Mouse { &mouse } else { &kb };
                             let _ = reply.send(get_feature(kind, slot, id, len));
                         }
+                        Req::BootScan(reply) => {
+                            let found = api.as_mut().map(|a| {
+                                let _ = a.refresh_devices();
+                                find_boot(a).is_some()
+                            });
+                            let _ = reply.send(found.unwrap_or(false));
+                        }
+                        Req::Flash(fw, reply) => {
+                            let res = match api.as_mut() {
+                                Some(a) => flash_keyboard(&app, a, &mut kb, &fw),
+                                None => Err("Не удалось инициализировать HID".to_string()),
+                            };
+                            kb.clear();
+                            let _ = reply.send(res);
+                        }
                     }
                 }
 
@@ -415,4 +570,23 @@ pub async fn kb_send(state: State<'_, HidWorker>, data: Vec<u8>) -> Result<usize
 #[tauri::command]
 pub async fn kb_get(state: State<'_, HidWorker>) -> Result<Vec<u8>, String> {
     ask(&state, |tx| Req::GetFeature(Kind::Keyboard, 0, 64, tx)).await?
+}
+
+#[tauri::command]
+pub async fn kb_boot_scan(state: State<'_, HidWorker>) -> Result<bool, String> {
+    ask(&state, Req::BootScan).await
+}
+
+#[tauri::command]
+pub async fn kb_fw_flash(
+    state: State<'_, HidWorker>,
+    store: State<'_, crate::firmware::FwStore>,
+) -> Result<(), String> {
+    let fw = store
+        .0
+        .lock()
+        .map_err(|_| "store")?
+        .clone()
+        .ok_or("Сначала загрузите прошивку")?;
+    ask(&state, |tx| Req::Flash(fw, tx)).await?
 }
