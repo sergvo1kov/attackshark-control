@@ -283,7 +283,8 @@ fn autostart_get(app: AppHandle) -> bool {
 #[tauri::command]
 fn autostart_set(app: AppHandle, enabled: bool) -> Result<bool, String> {
     let al = app.autolaunch();
-    if enabled { al.enable() } else { al.disable() }.map_err(|e| e.to_string())?;
+    let res = if enabled { al.enable() } else { al.disable() };
+    res.map_err(|e| e.to_string())?;
     Ok(al.is_enabled().unwrap_or(enabled))
 }
 
