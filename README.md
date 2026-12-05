@@ -22,7 +22,7 @@ It is built for specific devices:
 
 Support for other Attack Shark mice and keyboards may come later, but there are no promises.
 
-> The interface is currently in Russian. An English UI is planned.
+> The interface is available in 10 languages: English, Russian, Ukrainian, Spanish, Italian, German, French, Polish, Chinese and Japanese. By default it follows your Windows language and can be changed in Settings.
 
 ## X11 mouse
 
