@@ -9,6 +9,19 @@ One app instead of two official ones: Liquid Glass UI, smooth animations, tray a
 
 ---
 
+<p align="center"><img src="docs/screenshots/en/mouse-overview.webp" width="820" alt="Mouse overview"></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/keyboard-overview.webp" alt="Keyboard with live key depth"><p align="center"><sub>Keyboard with live key depth</sub></p></td>
+<td width="50%"><img src="docs/screenshots/en/keyboard-lighting.webp" alt="Keyboard lighting effects"><p align="center"><sub>Keyboard lighting effects</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/appearance.webp" alt="Appearance settings"><p align="center"><sub>Appearance settings</sub></p></td>
+<td width="50%"><img src="docs/screenshots/en/light-theme.webp" alt="Light theme"><p align="center"><sub>Light theme</sub></p></td>
+</tr>
+</table>
+
 ## Why
 
 The official Attack Shark software looks dated, the mouse and the keyboard need two separate programs, and neither is pleasant to use. This app puts everything in one window.

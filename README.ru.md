@@ -9,6 +9,19 @@
 
 ---
 
+<p align="center"><img src="docs/screenshots/ru/mouse-overview.webp" width="820" alt="Обзор мыши"></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/ru/keyboard-overview.webp" alt="Клавиатура с живой глубиной нажатия"><p align="center"><sub>Клавиатура с живой глубиной нажатия</sub></p></td>
+<td width="50%"><img src="docs/screenshots/ru/keyboard-lighting.webp" alt="Эффекты подсветки клавиатуры"><p align="center"><sub>Эффекты подсветки клавиатуры</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/ru/appearance.webp" alt="Настройки оформления"><p align="center"><sub>Настройки оформления</sub></p></td>
+<td width="50%"><img src="docs/screenshots/ru/light-theme.webp" alt="Светлая тема"><p align="center"><sub>Светлая тема</sub></p></td>
+</tr>
+</table>
+
 ## Зачем
 
 Официальные программы Attack Shark выглядят устаревшими, для мыши и клавиатуры нужны две разные программы, а русского языка в них нормально нет. Здесь всё собрано в одном окне.
