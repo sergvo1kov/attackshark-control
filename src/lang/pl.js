@@ -641,5 +641,5 @@ export default {
 	"Понятно": "Rozumiem",
 	"Мышь не двигается?": "Mysz się nie rusza?",
 	"Создал {0}": "Autor: {0}",
-	"Сергей Волков": "Serhij Wołkow"
+	"Сергей Волков": "Serhii Volkov"
 };
