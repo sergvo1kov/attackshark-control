@@ -16,6 +16,8 @@
     "core:window:allow-start-dragging",
     "core:window:allow-set-focus",
     "core:window:allow-is-maximized",
-    "core:window:allow-set-effects"
+    "core:window:allow-set-effects",
+    "core:window:allow-is-visible",
+    "core:event:default"
   ]
 }
