@@ -623,7 +623,7 @@ export default {
 	"Сначала загрузите прошивку": "Load the firmware first",
 	"Разрешены только https-ссылки": "Only https links are allowed",
 	"Размытие окна": "Window blur",
-	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "How Windows blurs the desktop behind the app window. Mica works on Windows 11.",
+	"Glass размывает рабочий стол за окном, «Нет» делает фон окна плотным": "Glass blurs the desktop behind the window, “None” makes the window background solid",
 	"Нет": "None",
 	"Затемнение фона": "Background dimming",
 	"Насколько окно приглушает размытый рабочий стол": "How much the window mutes the blurred desktop",

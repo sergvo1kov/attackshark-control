@@ -623,7 +623,7 @@ export default {
 	"Сначала загрузите прошивку": "Najpierw wczytaj oprogramowanie",
 	"Разрешены только https-ссылки": "Dozwolone są tylko linki https",
 	"Размытие окна": "Rozmycie okna",
-	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "Jak Windows rozmywa pulpit za oknem programu. Mica działa w Windows 11.",
+	"Glass размывает рабочий стол за окном, «Нет» делает фон окна плотным": "Glass rozmywa pulpit za oknem, „Brak” sprawia, że tło okna jest gęste",
 	"Нет": "Brak",
 	"Затемнение фона": "Przyciemnienie tła",
 	"Насколько окно приглушает размытый рабочий стол": "Jak mocno okno wycisza rozmyty pulpit",

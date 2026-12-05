@@ -623,7 +623,7 @@ export default {
 	"Сначала загрузите прошивку": "Carga primero el firmware",
 	"Разрешены только https-ссылки": "Solo se permiten enlaces https",
 	"Размытие окна": "Desenfoque de la ventana",
-	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "Cómo desenfoca Windows el escritorio detrás de la ventana. Mica funciona en Windows 11.",
+	"Glass размывает рабочий стол за окном, «Нет» делает фон окна плотным": "Glass desenfoca el escritorio detrás de la ventana; «Ninguno» hace el fondo opaco",
 	"Нет": "Ninguno",
 	"Затемнение фона": "Oscurecer el fondo",
 	"Насколько окно приглушает размытый рабочий стол": "Cuánto atenúa la ventana el escritorio desenfocado",

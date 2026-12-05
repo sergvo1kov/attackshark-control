@@ -43,7 +43,11 @@ const PALETTES = {
 	neon: ['#ff2bd6', '#6a3dff', '#00f0ff'],
 	mono: ['#8b93b8', '#c9cfe8', '#5a6288'],
 };
-const look = () => ({ ...LOOK_DEFAULT, ...store.get('look', {}) });
+const look = () => {
+	const l = { ...LOOK_DEFAULT, ...store.get('look', {}) };
+	if (l.effect !== 'none') l.effect = 'acrylic'; // Mica / Blur were removed: they looked the same and lagged on drag
+	return l;
+};
 const lightMq = matchMedia('(prefers-color-scheme: light)');
 function applyLook(l = look()) {
 	const root = document.documentElement;
@@ -52,14 +56,15 @@ function applyLook(l = look()) {
 	root.dataset.bg = l.bg;
 	root.style.setProperty('--blur-k', (l.blur / 100).toFixed(2));
 	root.style.setProperty('--glass-k', (l.glass / 100).toFixed(2));
-	root.style.setProperty('--tint-a', (l.tint / 100).toFixed(2));
+	// without the system blur the desktop shows through sharply, so the window needs a much denser base
+	root.style.setProperty('--tint-a', (l.effect === 'none' ? 0.72 + 0.28 * (l.tint / 100) : l.tint / 100).toFixed(2));
 	root.style.setProperty('--blob-k', (l.glow / 100).toFixed(2));
 	const pal = PALETTES[l.palette];
 	['--blob1', '--blob2', '--blob3'].forEach((v, i) => (pal ? root.style.setProperty(v, pal[i]) : root.style.removeProperty(v)));
 	if (isTauri && l.effect !== appliedEffect) {
 		appliedEffect = l.effect;
 		const w = T.window.getCurrentWindow();
-		const fx = { acrylic: ['acrylic', 'blur'], mica: ['mica', 'acrylic', 'blur'], blur: ['blur'] }[l.effect];
+		const fx = l.effect === 'none' ? null : ['acrylic', 'blur'];
 		(fx ? w.setEffects({ effects: fx }) : w.clearEffects()).catch(() => {});
 	}
 }
@@ -872,8 +877,8 @@ function appearanceCard() {
 		{ v: 'dark', label: t('Тёмная') }, { v: 'light', label: t('Светлая') }, { v: 'system', label: t('Системная') },
 	], L.theme, (v) => setLook({ theme: v }))));
 	const pct = (v) => Math.round(v) + '%';
-	c.appendChild(row(t('Размытие окна'), t('Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.'), seg([
-		{ v: 'acrylic', label: 'Acrylic' }, { v: 'mica', label: 'Mica' }, { v: 'blur', label: 'Blur' }, { v: 'none', label: t('Нет') },
+	c.appendChild(row(t('Размытие окна'), t('Glass размывает рабочий стол за окном, «Нет» делает фон окна плотным'), seg([
+		{ v: 'acrylic', label: 'Glass' }, { v: 'none', label: t('Нет') },
 	], L.effect, (v) => setLook({ effect: v }))));
 	c.appendChild(row(t('Затемнение фона'), t('Насколько окно приглушает размытый рабочий стол'), range({ min: 0, max: 95, step: 1, value: L.tint, fmt: pct, edit: true, onInput: (v) => setLook({ tint: v }) })));
 	c.appendChild(row(t('Размытие стекла'), t('Насколько сильно карточки размывают фон под собой'), range({ min: 0, max: 200, step: 5, value: L.blur, fmt: pct, edit: true, onInput: (v) => setLook({ blur: v }) })));

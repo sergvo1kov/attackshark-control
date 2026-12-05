@@ -623,7 +623,7 @@ export default {
 	"Сначала загрузите прошивку": "Carica prima il firmware",
 	"Разрешены только https-ссылки": "Sono consentiti solo link https",
 	"Размытие окна": "Sfocatura della finestra",
-	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "Come Windows sfoca il desktop dietro la finestra. Mica funziona su Windows 11.",
+	"Glass размывает рабочий стол за окном, «Нет» делает фон окна плотным": "Glass sfoca il desktop dietro la finestra, «Nessuna» rende lo sfondo pieno",
 	"Нет": "Nessuna",
 	"Затемнение фона": "Oscuramento dello sfondo",
 	"Насколько окно приглушает размытый рабочий стол": "Quanto la finestra attenua il desktop sfocato",

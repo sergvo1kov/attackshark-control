@@ -623,7 +623,7 @@ export default {
 	"Сначала загрузите прошивку": "Lade zuerst die Firmware",
 	"Разрешены только https-ссылки": "Nur https-Links sind erlaubt",
 	"Размытие окна": "Fensterunschärfe",
-	"Чем Windows размывает рабочий стол за окном программы. Mica работает в Windows 11.": "Wie Windows den Desktop hinter dem App-Fenster weichzeichnet. Mica funktioniert unter Windows 11.",
+	"Glass размывает рабочий стол за окном, «Нет» делает фон окна плотным": "Glass zeichnet den Desktop hinter dem Fenster weich, „Keine“ macht den Hintergrund deckend",
 	"Нет": "Keine",
 	"Затемнение фона": "Hintergrund abdunkeln",
 	"Насколько окно приглушает размытый рабочий стол": "Wie stark das Fenster den weichgezeichneten Desktop dämpft",
