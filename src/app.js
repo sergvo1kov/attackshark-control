@@ -37,14 +37,19 @@ document.addEventListener('mousedown', (e) => {
 /* ------------------------------ idle (tray) ------------------------------ */
 // When the window sits in the tray (or is minimized) nobody sees the UI: pause decorative animations,
 // the lighting previews and the live key-travel stream, and pick them up again when the window returns.
-let appVisible = true;
-function syncIdle() {
-	const idle = !appVisible || document.hidden;
+let appVisible = true; let idleT = 0;
+function applyIdle(idle) {
 	const root = document.documentElement;
 	if (root.classList.contains('idle') === idle) return;
 	root.classList.toggle('idle', idle);
 	if (kb.state.connected && ['kb-home', 'kb-trigger'].includes(page)) kb.setStream(!idle);
 	if (!idle) resumeFx();
+}
+function syncIdle() {
+	clearTimeout(idleT);
+	// Windows can report the window as briefly hidden while it is dragged: only pause after it stays hidden
+	if (!appVisible || document.hidden) idleT = setTimeout(() => applyIdle(!appVisible || document.hidden), 1500);
+	else applyIdle(false);
 }
 document.addEventListener('visibilitychange', syncIdle);
 if (isTauri) {

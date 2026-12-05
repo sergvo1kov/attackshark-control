@@ -649,4 +649,4 @@ input:focus-visible, select:focus-visible, .range input:focus-visible { outline:
 .author-link:hover { background: rgba(var(--accent-rgb), 0.2); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.6), 0 6px 18px -8px rgba(var(--accent-rgb), 0.9); transform: translateY(-1px); }
 
 /* window hidden in the tray: stop all decorative animation work */
-html.idle *, html.idle *::before, html.idle *::after { animation-play-state: paused !important; }
+html.idle .blob, html.idle .bgm i, html.idle .ring .glow { animation-play-state: paused; }
