@@ -5,7 +5,6 @@ import {
 } from './lib/device.js';
 import { codeToUsage, usageLabel, modsFromEvent, comboLabel, isModifierCode } from './lib/keys.js';
 import { initKeyboard, kb } from './kb-ui.js';
-import { resumeFx } from './lib/kb-fx.js';
 
 const T = globalThis.__TAURI__;
 const isTauri = !!T?.core;
@@ -33,30 +32,6 @@ document.addEventListener('mousedown', (e) => {
 	e.preventDefault();
 	const a = document.activeElement; if (a && a !== document.body && a.matches('input, select, textarea')) a.blur(); // still commit a typed value
 });
-
-/* ------------------------------ idle (tray) ------------------------------ */
-// When the window sits in the tray (or is minimized) nobody sees the UI: pause decorative animations,
-// the lighting previews and the live key-travel stream, and pick them up again when the window returns.
-let appVisible = true; let idleT = 0;
-function applyIdle(idle) {
-	const root = document.documentElement;
-	if (root.classList.contains('idle') === idle) return;
-	root.classList.toggle('idle', idle);
-	if (kb.state.connected && ['kb-home', 'kb-trigger'].includes(page)) kb.setStream(!idle);
-	if (!idle) resumeFx();
-}
-function syncIdle() {
-	clearTimeout(idleT);
-	// Windows can report the window as briefly hidden while it is dragged: only pause after it stays hidden
-	if (!appVisible || document.hidden) idleT = setTimeout(() => applyIdle(!appVisible || document.hidden), 1500);
-	else applyIdle(false);
-}
-document.addEventListener('visibilitychange', syncIdle);
-if (isTauri) {
-	T.event.listen('app-visibility', (e) => { appVisible = !!e.payload; syncIdle(); });
-	// started with --minimized: the window was never shown
-	setTimeout(async () => { try { appVisible = await T.window.getCurrentWindow().isVisible(); syncIdle(); } catch {} }, 1500);
-}
 
 /* ------------------------------ appearance ------------------------------ */
 const LOOK_DEFAULT = { theme: 'dark', effect: 'acrylic', tint: 42, blur: 100, glass: 100, glow: 100, bg: 'flow', palette: 'auto' };

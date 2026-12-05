@@ -94,20 +94,12 @@ function draw(tile, now) {
 
 let last = 0;
 function loop(now) {
-	raf = 0;
-	if (document.documentElement.classList.contains('idle')) return; // window is in the tray: resumeFx() restarts us
-	let visible = 0;
-	for (const tile of [...tiles]) { if (!tile.canvas.isConnected) tiles.delete(tile); else if (tile.canvas.offsetParent !== null) visible++; }
-	if (now - last >= 33 && visible) { // ~30 fps is plenty for previews
+	if (now - last >= 33) { // ~30 fps is plenty for previews
 		last = now;
-		for (const tile of tiles) if (tile.canvas.offsetParent !== null) draw(tile, now);
+		for (const tile of [...tiles]) { if (!tile.canvas.isConnected) tiles.delete(tile); else if (tile.canvas.offsetParent !== null) draw(tile, now); }
 	}
-	if (!tiles.size) return;
-	// nothing on screen (another page is open): check back rarely instead of every frame
-	if (visible) raf = requestAnimationFrame(loop); else setTimeout(() => { if (!raf) raf = requestAnimationFrame(loop); }, 400);
+	raf = tiles.size ? requestAnimationFrame(loop) : 0;
 }
-/** Restart the preview loop after the window comes back from the tray. */
-export function resumeFx() { if (!raf && tiles.size) raf = requestAnimationFrame(loop); }
 
 /** Attach an animated preview of `mode` to a canvas. `opts()` returns { rgb, dazzle, speed 0..4, bright 0..4 }. */
 export function attachFx(canvas, mode, opts) {
