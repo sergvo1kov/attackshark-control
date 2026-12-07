@@ -9,6 +9,9 @@ console.log(r.success, r.logs.map(String).join('\n'));
 // Drop a leftover debug log from the upstream driver and install the bundle.
 if (r.success) {
   const out = new URL('./out/entry.js', import.meta.url).pathname;
-  const code = (await Bun.file(out).text()).replace(/^\s*console\.log\(builder\.build\(this\.connectionMode\)\.toHex\(\)\);\n/m, '');
+  const code = (await Bun.file(out).text()).replace(/^\s*console\.log\(builder\.build\(this\.connectionMode\)\.toHex\(\)\);\n/m, '')
+    // Upstream cuts the wired DPI report to 51 bytes and drops the checksum low byte; the wired
+    // HID descriptor declares report 0x04 as 51 data bytes + id = 52 (the mouse rejects 51).
+    .replace('? this.buffer.subarray(0, 51) : this.buffer;', '? this.buffer.subarray(0, 52) : this.buffer; // wired report 0x04 is 51 bytes + id: keep both checksum bytes');
   await Bun.write(new URL('../src/lib/shark-protocol.js', import.meta.url).pathname, code);
 }

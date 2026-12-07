@@ -855,6 +855,7 @@ RENDER.power = (el) => {
 	g.appendChild(top);
 	const fc = batteryForecast();
 	const hc = card(`<h3>${t('История заряда')}</h3><p class="sub">${fc ? `${t('При текущем темпе ({0}% в час) заряда хватит примерно на', fc.rate.toFixed(1))} <b style="color:var(--text)">${fc.left >= 1 ? Math.round(fc.left) + (' ' + t('ч') + '') : Math.round(fc.left * 60) + (' ' + t('мин') + '')}</b>.` : t('Прогноз появится после получаса работы от батареи.')}</p>${batterySpark()}`);
+	attachSparkHover(hc);
 	g.appendChild(hc);
 	const tc = card(`<h3>${t('Таймеры сна')}</h3>`);
 	tc.appendChild(row(t('Переход в сон'), t('Через сколько минут бездействия погаснет подсветка и снизится опрос'), range({ min: 0.5, max: 30, step: 0.5, value: s.light.sleepTime, fmt: fmtMin, onChange: (v) => dev.setSleep(v) })));
@@ -1220,15 +1221,41 @@ function batteryForecast() {
 	if (hours < 0.5 || drop < 3) return null;
 	return { left: b.p / (drop / hours), rate: drop / hours };
 }
+/** Hover over the charge history: show the level and time at that point of the timeline. */
+function attachSparkHover(root) {
+	const box = $('[data-spark]', root); if (!box) return;
+	const hist = store.get('battHist', []).filter((x) => x.t > Date.now() - 48 * 3600e3);
+	if (hist.length < 2) return;
+	const t0 = hist[0].t; const t1 = Date.now();
+	const line = $('.spark-line', box), dot = $('.spark-dot', box), tip = $('.spark-tip', box);
+	const fmt = new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' });
+	const fmtDay = new Intl.DateTimeFormat(locale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+	const move = (e) => {
+		const r = box.getBoundingClientRect(); const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+		const at = t0 + fx * (t1 - t0);
+		let pt = hist[0]; for (const h of hist) { if (h.t <= at) pt = h; else break; } // level in effect at that moment
+		const x = fx * r.width; const y = 90 - (pt.p / 100) * 90;
+		line.style.transform = `translateX(${x}px)`; dot.style.transform = `translate(${x}px, ${y}px)`;
+		const when = new Date(at).toDateString() === new Date().toDateString() ? fmt.format(at) : fmtDay.format(at);
+		tip.innerHTML = `<b>${pt.p}%</b> · ${when}`;
+		const tw = tip.offsetWidth; const th = tip.offsetHeight; const ty = y - th - 12 < 0 ? y + 14 : y - th - 12; // above the dot, or below near the top
+		tip.style.transform = `translate(${Math.min(r.width - tw, Math.max(0, x - tw / 2))}px, ${ty}px)`;
+		box.classList.add('hover');
+	};
+	box.addEventListener('pointermove', move);
+	box.addEventListener('pointerleave', () => box.classList.remove('hover'));
+}
+
 function batterySpark() {
 	const hist = store.get('battHist', []).filter((x) => x.t > Date.now() - 48 * 3600e3);
 	if (hist.length < 2) return t('<div class="hint">График появится, когда накопятся данные о заряде.</div>');
 	const t0 = hist[0].t; const t1 = Date.now(); const W = 520; const H = 90;
 	const pts = hist.map((x) => `${(((x.t - t0) / (t1 - t0)) * W).toFixed(1)},${(H - (x.p / 100) * H).toFixed(1)}`);
 	pts.push(`${W},${(H - (hist[hist.length - 1].p / 100) * H).toFixed(1)}`);
-	return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:90px;overflow:visible">
+	return `<div class="spark" data-spark><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:90px;overflow:visible">
 		<polyline points="0,${H} ${pts.join(' ')} ${W},${H}" fill="url(#battFill)" stroke="none"/>
 		<polyline points="${pts.join(' ')}" fill="none" stroke="#3dffa8" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+		<i class="spark-line"></i><i class="spark-dot"></i><div class="spark-tip"></div></div>
 		<div class="hint" style="display:flex;justify-content:space-between"><span>${t('48 ч назад')}</span><span>${t('сейчас')}</span></div>`;
 }
 

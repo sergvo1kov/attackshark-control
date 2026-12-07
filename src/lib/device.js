@@ -113,6 +113,9 @@ class TauriTransport {
 	onError(f) { this.errL.push(f); }
 }
 
+/** Feature report lengths (with the report id) the X11 declares over USB cable. */
+const WIRED_READ_LENGTH = { [ReportId.DPI]: 52, [ReportId.LIGHTING_SETTINGS]: 13, [ReportId.PROFILE_SETTING]: 6 };
+
 /** Simulated X11 used when the app runs outside Tauri (browser preview) or in demo mode. */
 class MockTransport {
 	constructor() {
@@ -259,7 +262,14 @@ export class SharkDevice extends EventTarget {
 	}
 
 	read(reportId, length, param) {
-		return this.exclusive((d) => d.getFeatureReport(reportId, length, param));
+		// By cable the mouse declares shorter reports than through the receiver (wired HID descriptor):
+		// ask for the wired length, then pad to the size the parsers expect.
+		const wired = this.state.mode === 'wired' ? WIRED_READ_LENGTH[reportId] : undefined;
+		return this.exclusive(async (d) => {
+			const r = await d.getFeatureReport(reportId, wired ?? length, param);
+			if (!wired || r.length >= length) return r;
+			const out = new Uint8Array(length); out.set(r.subarray(0, Math.min(r.length, wired))); return out;
+		});
 	}
 
 	async loadAll() {

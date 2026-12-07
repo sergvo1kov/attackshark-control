@@ -3261,7 +3261,7 @@ class DpiBuilder {
   }
   build(mode) {
     this.calculateChecksum();
-    return mode === 64085 /* Wired */ ? this.buffer.subarray(0, 51) : this.buffer;
+    return mode === 64085 /* Wired */ ? this.buffer.subarray(0, 52) : this.buffer; // wired report 0x04 is 51 bytes + id: keep both checksum bytes
   }
   toHexString() {
     return this.buffer.toString("hex");
