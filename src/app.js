@@ -440,7 +440,7 @@ function batteryRing(size = 170) {
 		<circle class="track" cx="80" cy="80" r="${R}" fill="none" stroke-width="6"/>
 		${[30, 22, 15, 10].map((w, i) => `<circle class="glow g${i}" cx="80" cy="80" r="${R}" fill="none" stroke-width="${w}" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/>`).join('')}
 		<circle class="bar" cx="80" cy="80" r="${R}" fill="none" stroke-width="6" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - pct / 100)}"/></g></svg>
-		<div class="center"><div class="big num">${b ? pct : '—'}<small>${b ? '%' : ''}</small></div><div class="state">${batteryStateText(b)}</div></div></div>`;
+		<div class="center"><div class="big num">${b ? pct : '—'}<small>${b ? '%' : ''}</small></div><div class="state">${batteryStateText(b)}</div>${b?.status === 3 && dev.state.mode === 'wired' ? `<div class="state-note" title="${t('По кабелю мышь не обновляет процент во время зарядки. Свежее значение придёт после переподключения.')}">${t('на момент подключения')}</div>` : ''}</div></div>`;
 }
 const batteryStateText = (b) => (!b ? t('ожидаем данные…') : b.status === 3 ? t('заряжается') : b.status === 2 ? t('полностью заряжена') : t('осталось'));
 /** Update battery widgets in place, without re-rendering the page. */
@@ -452,6 +452,9 @@ function updateBatteryWidgets() {
 		r.classList.toggle('charging', b.status === 3);
 		$('.big', r).innerHTML = `${b.percent}<small>%</small>`;
 		$('.state', r).textContent = batteryStateText(b);
+		const wantNote = b.status === 3 && dev.state.mode === 'wired'; let note = $('.state-note', r);
+		if (wantNote && !note) { note = h(`<div class="state-note" title="${t('По кабелю мышь не обновляет процент во время зарядки. Свежее значение придёт после переподключения.')}">${t('на момент подключения')}</div>`); $('.center', r).appendChild(note); }
+		else if (!wantNote && note) note.remove();
 		$$('.bar, .glow', r).forEach((c) => { c.dataset.target = C * (1 - b.percent / 100); c.style.strokeDashoffset = c.dataset.target; });
 	}
 	return true;

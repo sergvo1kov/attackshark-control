@@ -641,5 +641,7 @@ export default {
 	"Понятно": "Got it",
 	"Мышь не двигается?": "Mouse not moving?",
 	"Создал {0}": "Made by {0}",
-	"Сергей Волков": "Serhii Volkov"
+	"Сергей Волков": "Serhii Volkov",
+	"на момент подключения": "as of connection",
+	"По кабелю мышь не обновляет процент во время зарядки. Свежее значение придёт после переподключения.": "Over the cable the mouse doesn't update the percentage while charging. A fresh value arrives after reconnecting."
 };

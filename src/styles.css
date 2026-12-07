@@ -655,3 +655,5 @@ input:focus-visible, select:focus-visible, .range input:focus-visible { outline:
 .spark-tip { top: 0; padding: 5px 10px; border-radius: 9px; font-size: 12px; white-space: nowrap; color: var(--text-2); background: rgba(var(--well), calc(0.55 * var(--well-k))); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(12px); }
 .spark-tip b { color: var(--text); }
 .spark.hover .spark-line, .spark.hover .spark-dot, .spark.hover .spark-tip { opacity: 1; }
+
+.ring .state-note { margin-top: 2px; font-size: 10.5px; color: var(--text-3); letter-spacing: 0.01em; cursor: help; }

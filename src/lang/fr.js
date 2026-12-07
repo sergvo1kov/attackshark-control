@@ -641,5 +641,7 @@ export default {
 	"Понятно": "Compris",
 	"Мышь не двигается?": "La souris ne bouge pas ?",
 	"Создал {0}": "Créé par {0}",
-	"Сергей Волков": "Serhii Volkov"
+	"Сергей Волков": "Serhii Volkov",
+	"на момент подключения": "à la connexion",
+	"По кабелю мышь не обновляет процент во время зарядки. Свежее значение придёт после переподключения.": "Sur câble, la souris ne met pas à jour le pourcentage pendant la charge. La valeur à jour arrive après reconnexion."
 };
