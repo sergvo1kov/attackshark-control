@@ -174,8 +174,9 @@ svg { display: block; }
 .page.enter .stagger > *:nth-child(6) { animation-delay: 0.2s; }
 .page.enter .stagger > *:nth-child(n + 7) { animation-delay: 0.24s; }
 @keyframes rise { from { transform: translateY(16px); } }
-::view-transition-old(root) { animation: vtOut 0.16s ease-in both; }
-::view-transition-new(root) { animation: vtIn 0.26s ease-out both; }
+/* the old frame stays fully opaque underneath while the new one fades in: nothing behind the window shows through */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: vtIn 0.24s ease-out both; mix-blend-mode: normal; }
 @keyframes vtOut { to { opacity: 0; } }
 @keyframes vtIn { from { opacity: 0; } }
 

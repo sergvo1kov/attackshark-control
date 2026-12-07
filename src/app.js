@@ -67,10 +67,11 @@ function applyLook(l = look()) {
 	else if (deviceAccent) applyAccent(deviceAccent);
 	const pal = PALETTES[l.palette];
 	['--blob1', '--blob2', '--blob3'].forEach((v, i) => (pal ? root.style.setProperty(v, pal[i]) : root.style.removeProperty(v)));
-	if (isTauri && l.effect !== appliedEffect) {
-		appliedEffect = l.effect;
+	const wantEffect = l.style === 'studio' ? 'none' : l.effect; // Studio has a solid background: no system blur needed
+	if (isTauri && wantEffect !== appliedEffect) {
+		appliedEffect = wantEffect;
 		const w = T.window.getCurrentWindow();
-		const fx = l.effect === 'none' ? null : ['acrylic', 'blur'];
+		const fx = wantEffect === 'none' ? null : ['acrylic', 'blur'];
 		(fx ? w.setEffects({ effects: fx }) : w.clearEffects()).catch(() => {});
 	}
 }
