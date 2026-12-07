@@ -22,6 +22,19 @@ fn set_tray_tooltip(app: AppHandle, text: String) {
     }
 }
 
+/// Recolour the window and tray icon (PNG bytes drawn by the UI in the accent colour).
+#[tauri::command]
+fn set_app_icon(app: AppHandle, png: Vec<u8>) -> Result<(), String> {
+    let img = tauri::image::Image::from_bytes(&png).map_err(|e| e.to_string())?;
+    if let Some(w) = app.get_webview_window("main") {
+        w.set_icon(img.clone()).map_err(|e| e.to_string())?;
+    }
+    if let Some(tray) = app.tray_by_id("main") {
+        tray.set_icon(Some(img)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Rebuild the tray menu with translated labels.
 #[tauri::command]
 fn set_tray_menu(app: AppHandle, open: String, quit: String) -> Result<(), String> {
@@ -173,6 +186,7 @@ pub fn run() {
             firmware::kb_fw_pick_file,
             set_tray_tooltip,
             set_tray_menu,
+            set_app_icon,
             autostart_get,
             autostart_set,
             set_close_to_tray,

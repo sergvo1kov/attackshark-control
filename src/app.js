@@ -34,6 +34,48 @@ document.addEventListener('mousedown', (e) => {
 });
 
 /* ------------------------------ appearance ------------------------------ */
+/** The app icon (rounded tile + white D-pad) drawn in a given accent colour. */
+function drawLogo(size, rgb) {
+	const S = 1024; const cv = document.createElement('canvas'); cv.width = cv.height = size;
+	const g = cv.getContext('2d'); g.scale(size / S, size / S);
+	const hslOf = ({ r, g: gg, b }) => { r /= 255; gg /= 255; b /= 255; const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; return [(h * 60 + 360) % 360, d ? 0.85 : 0, (mx + mn) / 2]; };
+	const [h] = hslOf(rgb); const sat = rgb.r === rgb.g && rgb.g === rgb.b ? 0 : 85;
+	const tile = new Path2D(); tile.roundRect(40, 40, S - 80, S - 80, 230);
+	const lg = g.createLinearGradient(40, 40, S - 40, S - 40);
+	lg.addColorStop(0, `hsl(${h - 18}, ${sat}%, 66%)`); lg.addColorStop(0.55, `hsl(${h}, ${sat}%, 55%)`); lg.addColorStop(1, `hsl(${h + 22}, ${sat}%, 42%)`);
+	g.save(); g.clip(tile);
+	g.fillStyle = lg; g.fillRect(0, 0, S, S);
+	const blob = (x, y, r, col) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, S, S); };
+	blob(200, 900, 520, `hsla(${h + 40}, ${sat}%, 62%, 0.55)`); blob(900, 120, 480, `hsla(${h - 40}, ${sat}%, 72%, 0.45)`);
+	g.fillStyle = 'rgba(255,255,255,0.22)'; const hl = new Path2D(); hl.roundRect(40, 40, S - 80, S * 0.5, 230); g.fill(hl);
+	g.restore();
+	g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,0.55)'; const rim = new Path2D(); rim.roundRect(44, 44, S - 88, S - 88, 226); g.stroke(rim);
+	// D-pad: two rounded bars, split by diagonal gaps
+	const c = S / 2, arm = 190, half = 330, rr = 60;
+	const pad = document.createElement('canvas'); pad.width = pad.height = S; const p = pad.getContext('2d');
+	p.fillStyle = '#fff'; p.beginPath(); p.roundRect(c - arm / 2, c - half, arm, half * 2, rr); p.roundRect(c - half, c - arm / 2, half * 2, arm, rr); p.fill();
+	p.globalCompositeOperation = 'destination-out'; p.lineWidth = 44; p.lineCap = 'butt';
+	p.beginPath(); p.moveTo(c - 175, c - 175); p.lineTo(c + 175, c + 175); p.moveTo(c - 175, c + 175); p.lineTo(c + 175, c - 175); p.stroke();
+	g.save(); g.shadowColor = `hsla(${h}, 60%, 15%, 0.45)`; g.shadowBlur = 52; g.shadowOffsetY = 18; g.drawImage(pad, 0, 0); g.restore();
+	return cv;
+}
+let iconT = 0; let iconFor = null;
+/** Recolour the titlebar logo, window icon and tray icon to a fixed accent; 'device' keeps the original icon. */
+function applyAppIcon(accent) {
+	if (accent === iconFor) return; iconFor = accent;
+	const logo = $('.brand-logo');
+	if (accent === 'device') { if (logo) logo.src = 'assets/logo.png'; }
+	else if (logo) logo.src = drawLogo(96, fromHexSafe(accent)).toDataURL();
+	if (!isTauri) return;
+	clearTimeout(iconT);
+	iconT = setTimeout(async () => {
+		try {
+			const blob = accent === 'device' ? await (await fetch('assets/logo.png')).blob() : await new Promise((r) => drawLogo(128, fromHexSafe(accent)).toBlob(r, 'image/png'));
+			await invoke('set_app_icon', { png: Array.from(new Uint8Array(await blob.arrayBuffer())) });
+		} catch {}
+	}, 400);
+}
+
 const fromHexSafe = (x) => { const m = /^#?([0-9a-f]{6})$/i.exec(x || ''); const n = m ? parseInt(m[1], 16) : 0x7c5cff; return { r: n >> 16, g: (n >> 8) & 255, b: n & 255 }; };
 let deviceAccent = null; // last accent reported by the device (DPI stage / keyboard LED)
 const ACCENTS = ['#ff6a1a', '#ff3b5c', '#ff4fd8', '#8b5cf6', '#3b82f6', '#19c3ff', '#22d38a', '#f5c518'];
@@ -63,6 +105,7 @@ function applyLook(l = look()) {
 	root.style.setProperty('--tint-a', (l.effect === 'none' ? 0.72 + 0.28 * (l.tint / 100) : l.tint / 100).toFixed(2));
 	root.style.setProperty('--blob-k', (l.glow / 100).toFixed(2));
 	root.classList.toggle('studio', l.style === 'studio');
+	if (document.readyState !== 'loading') applyAppIcon(l.accent); else addEventListener('DOMContentLoaded', () => applyAppIcon(l.accent), { once: true });
 	if (l.accent !== 'device') applyAccent(fromHexSafe(l.accent));
 	else if (deviceAccent) applyAccent(deviceAccent);
 	const pal = PALETTES[l.palette];
