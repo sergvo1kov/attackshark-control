@@ -34,7 +34,10 @@ document.addEventListener('mousedown', (e) => {
 });
 
 /* ------------------------------ appearance ------------------------------ */
-const LOOK_DEFAULT = { theme: 'dark', effect: 'acrylic', tint: 42, blur: 100, glass: 100, glow: 100, bg: 'flow', palette: 'auto' };
+const fromHexSafe = (x) => { const m = /^#?([0-9a-f]{6})$/i.exec(x || ''); const n = m ? parseInt(m[1], 16) : 0x7c5cff; return { r: n >> 16, g: (n >> 8) & 255, b: n & 255 }; };
+let deviceAccent = null; // last accent reported by the device (DPI stage / keyboard LED)
+const ACCENTS = ['#ff6a1a', '#ff3b5c', '#ff4fd8', '#8b5cf6', '#3b82f6', '#19c3ff', '#22d38a', '#f5c518'];
+const LOOK_DEFAULT = { theme: 'dark', effect: 'acrylic', tint: 42, blur: 100, glass: 100, glow: 100, bg: 'flow', palette: 'auto', style: 'glass', accent: 'device' };
 // background glow colours; 'auto' follows the device accent colour
 const PALETTES = {
 	ocean: ['#1e6bff', '#19d3ff', '#3dffc2'],
@@ -59,6 +62,9 @@ function applyLook(l = look()) {
 	// without the system blur the desktop shows through sharply, so the window needs a much denser base
 	root.style.setProperty('--tint-a', (l.effect === 'none' ? 0.72 + 0.28 * (l.tint / 100) : l.tint / 100).toFixed(2));
 	root.style.setProperty('--blob-k', (l.glow / 100).toFixed(2));
+	root.classList.toggle('studio', l.style === 'studio');
+	if (l.accent !== 'device') applyAccent(fromHexSafe(l.accent));
+	else if (deviceAccent) applyAccent(deviceAccent);
 	const pal = PALETTES[l.palette];
 	['--blob1', '--blob2', '--blob3'].forEach((v, i) => (pal ? root.style.setProperty(v, pal[i]) : root.style.removeProperty(v)));
 	if (isTauri && l.effect !== appliedEffect) {
@@ -222,7 +228,12 @@ function pickColor(current, onPick) {
 }
 
 /* ============================== accent ============================== */
+/** Accent from the device (DPI stage / keyboard LED); ignored while the user picked a fixed accent. */
 function setAccent(c) {
+	if (!c) return; deviceAccent = c;
+	if (look().accent === 'device') applyAccent(c);
+}
+function applyAccent(c) {
 	if (!c) return;
 	// keep the hue of the DPI colour but tame saturation/lightness so pure RGB values don't burn the eyes
 	let r = c.r / 255, g = c.g / 255, b = c.b / 255;
@@ -877,17 +888,35 @@ let updateInfo = null;
 function appearanceCard() {
 	const L = look();
 	const c = card(`<h3>${t('Оформление')}</h3>`);
+	c.appendChild(row(t('Стиль'), t('Liquid Glass — стекло и блики, Studio — плотные панели в стиле утилит для девайсов'), seg([
+		{ v: 'glass', label: 'Liquid Glass' }, { v: 'studio', label: 'Studio' },
+	], L.style, (v) => { setLook({ style: v }); rerenderSettings(); })));
+	const acc = h(`<div class="accents"></div>`);
+	const mark = (b) => acc.querySelectorAll('.acc').forEach((x) => x.classList.toggle('active', x === b));
+	const auto = h(`<button class="acc auto ${L.accent === 'device' ? 'active' : ''}" title="${t('По устройству: цвет DPI мыши или подсветки клавиатуры')}"></button>`);
+	auto.onclick = () => { setLook({ accent: 'device' }); if (device === 'kb') setAccent(kb.state.led && !kb.state.led.dazzle ? kb.state.led.rgb : { r: 124, g: 92, b: 255 }); else accentFromState(); mark(auto); };
+	acc.appendChild(auto);
+	for (const col of ACCENTS) {
+		const b = h(`<button class="acc ${L.accent === col ? 'active' : ''}" style="--c:${col}"></button>`);
+		b.onclick = () => { setLook({ accent: col }); mark(b); };
+		acc.appendChild(b);
+	}
+	const isCustom = L.accent !== 'device' && !ACCENTS.includes(L.accent);
+	const cu = h(`<button class="acc custom ${isCustom ? 'active' : ''}" style="--c:${isCustom ? L.accent : 'transparent'}" title="${t('Свой цвет')}">+</button>`);
+	cu.onclick = () => pickColor(isCustom ? L.accent : '#ff6a1a', (x) => { setLook({ accent: x }); cu.style.setProperty('--c', x); mark(cu); });
+	acc.appendChild(cu);
+	c.appendChild(row(t('Акцентный цвет'), t('Цвет кнопок, выделения и индикаторов'), acc));
 	c.appendChild(row(t('Тема'), t('Светлая, тёмная или как в Windows'), seg([
 		{ v: 'dark', label: t('Тёмная') }, { v: 'light', label: t('Светлая') }, { v: 'system', label: t('Системная') },
 	], L.theme, (v) => setLook({ theme: v }))));
 	const pct = (v) => Math.round(v) + '%';
-	c.appendChild(row(t('Размытие окна'), t('Glass размывает рабочий стол за окном, «Нет» делает фон окна плотным'), seg([
+	if (L.style !== 'studio') c.appendChild(row(t('Размытие окна'), t('Glass размывает рабочий стол за окном, «Нет» делает фон окна плотным'), seg([
 		{ v: 'acrylic', label: 'Glass' }, { v: 'none', label: t('Нет') },
 	], L.effect, (v) => setLook({ effect: v }))));
-	c.appendChild(row(t('Затемнение фона'), t('Насколько окно приглушает размытый рабочий стол'), range({ min: 0, max: 95, step: 1, value: L.tint, fmt: pct, edit: true, onInput: (v) => setLook({ tint: v }) })));
-	c.appendChild(row(t('Размытие стекла'), t('Насколько сильно карточки размывают фон под собой'), range({ min: 0, max: 200, step: 5, value: L.blur, fmt: pct, edit: true, onInput: (v) => setLook({ blur: v }) })));
-	c.appendChild(row(t('Плотность стекла'), t('Меньше — карточки прозрачнее, больше — плотнее'), range({ min: 30, max: 250, step: 5, value: L.glass, fmt: pct, edit: true, onInput: (v) => setLook({ glass: v }) })));
-	c.appendChild(row(t('Яркость бликов'), t('Насколько заметны цветные пятна на фоне'), range({ min: 0, max: 150, step: 5, value: L.glow, fmt: pct, edit: true, onInput: (v) => setLook({ glow: v }) })));
+	if (L.style !== 'studio') c.appendChild(row(t('Затемнение фона'), t('Насколько окно приглушает размытый рабочий стол'), range({ min: 0, max: 95, step: 1, value: L.tint, fmt: pct, edit: true, onInput: (v) => setLook({ tint: v }) })));
+	if (L.style !== 'studio') c.appendChild(row(t('Размытие стекла'), t('Насколько сильно карточки размывают фон под собой'), range({ min: 0, max: 200, step: 5, value: L.blur, fmt: pct, edit: true, onInput: (v) => setLook({ blur: v }) })));
+	if (L.style !== 'studio') c.appendChild(row(t('Плотность стекла'), t('Меньше — карточки прозрачнее, больше — плотнее'), range({ min: 30, max: 250, step: 5, value: L.glass, fmt: pct, edit: true, onInput: (v) => setLook({ glass: v }) })));
+	if (L.style !== 'studio') c.appendChild(row(t('Яркость бликов'), t('Насколько заметны цветные пятна на фоне'), range({ min: 0, max: 150, step: 5, value: L.glow, fmt: pct, edit: true, onInput: (v) => setLook({ glow: v }) })));
 	const modes = [['flow', t('Течение')], ['aurora', t('Сияние')], ['pulse', t('Пульс')], ['orbit', t('Орбита')], ['calm', t('Статичный')], ['off', t('Без бликов')]];
 	const box = h(`<div class="appearance-modes"></div>`);
 	for (const [v, n] of modes) {
@@ -896,7 +925,7 @@ function appearanceCard() {
 		box.appendChild(b);
 	}
 	const lbl = h(`<div class="label" style="margin:14px 0 10px">${t('Анимация фона')}</div>`);
-	c.appendChild(lbl); c.appendChild(box);
+	if (L.style !== 'studio') { c.appendChild(lbl); c.appendChild(box); }
 	const pals = h(`<div class="palettes"></div>`);
 	const palNames = [['auto', t('Как у устройства')], ['ocean', t('Океан')], ['sunset', t('Закат')], ['aurora', t('Северное сияние')], ['neon', t('Неон')], ['mono', t('Графит')]];
 	for (const [v, n] of palNames) {
@@ -905,7 +934,7 @@ function appearanceCard() {
 		b.onclick = () => { setLook({ palette: v }); pals.querySelectorAll('.pal').forEach((x) => x.classList.toggle('active', x === b)); };
 		pals.appendChild(b);
 	}
-	c.appendChild(h(`<div class="label" style="margin:16px 0 10px">${t('Цвет бликов')}</div>`)); c.appendChild(pals);
+	if (L.style !== 'studio') { c.appendChild(h(`<div class="label" style="margin:16px 0 10px">${t('Цвет бликов')}</div>`)); c.appendChild(pals); }
 	const reset = h(`<button class="btn sm" style="margin-top:14px">${t('Сбросить оформление')}</button>`);
 	reset.onclick = () => { store.set('look', {}); applyLook(); rerenderSettings(); };
 	c.appendChild(reset);

@@ -64,7 +64,7 @@ Support for other Attack Shark mice and keyboards may come later, but there are 
 
 - **Per-game profiles**: open a game and the mouse and keyboard switch to their profiles automatically
 - **10 languages**: English, Русский, Українська, Español, Italiano, Deutsch, Français, Polski, 中文, 日本語
-- **Appearance**: dark, light or system theme, Acrylic / Mica / Blur window backdrop with adjustable dimming, glass blur and density, several animated backgrounds
+- **Appearance**: Liquid Glass or AttackShark Studio style, accent color, dark, light or system theme, Acrylic / Mica / Blur window backdrop with adjustable dimming, glass blur and density, several animated backgrounds
 - Runs in the tray, starts with Windows
 - **In-app updates**: new versions from GitHub install over the current one in a click, settings are kept
 

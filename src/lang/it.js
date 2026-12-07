@@ -643,5 +643,10 @@ export default {
 	"Создал {0}": "Creato da {0}",
 	"Сергей Волков": "Serhii Volkov",
 	"на момент подключения": "al collegamento",
-	"По кабелю мышь не обновляет процент во время зарядки. Свежее значение придёт после переподключения.": "Via cavo il mouse non aggiorna la percentuale durante la ricarica. Il valore aggiornato arriva dopo averlo ricollegato."
+	"По кабелю мышь не обновляет процент во время зарядки. Свежее значение придёт после переподключения.": "Via cavo il mouse non aggiorna la percentuale durante la ricarica. Il valore aggiornato arriva dopo averlo ricollegato.",
+	"Стиль": "Stile",
+	"Liquid Glass — стекло и блики, Studio — плотные панели в стиле утилит для девайсов": "Liquid Glass: vetro e bagliori. Studio: pannelli pieni come un'utility per periferiche",
+	"По устройству: цвет DPI мыши или подсветки клавиатуры": "Segui il dispositivo: colore DPI del mouse o illuminazione della tastiera",
+	"Акцентный цвет": "Colore d'accento",
+	"Цвет кнопок, выделения и индикаторов": "Colore di pulsanti, selezione e indicatori"
 };
