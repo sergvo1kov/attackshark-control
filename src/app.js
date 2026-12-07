@@ -293,10 +293,19 @@ function setDevice(d, navigate = true) {
 	if (d === 'kb') setAccent(kb.state.led && !kb.state.led.dazzle ? kb.state.led.rgb : { r: 124, g: 92, b: 255 }); else accentFromState();
 	if (navigate) go(DEV_HOME[d], true); else requestAnimationFrame(moveIndicator);
 }
+/** Devices as a list in the sidebar: icon, model and connection status. */
 function renderSwitch() {
-	const box = $('#devSwitch'); box.innerHTML = '';
-	const item = (id, label, on) => `${label}<span class="dev-dot ${on ? 'on' : ''}"></span>`;
-	box.appendChild(seg([{ v: 'mouse', label: item('mouse', t('Мышь'), dev.state.connected) }, { v: 'kb', label: item('kb', t('Клавиатура'), kb.state.connected) }], device, (v) => setDevice(v), 'full dev-seg'));
+	const box = $('#devSwitch'); box.innerHTML = `<div class="side-label dev-label">${t('Устройства')}</div>`;
+	const mouseIco = '<svg viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6"/></svg>';
+	const kbIco = '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8"/></svg>';
+	const ms = dev.state; const ks = kb.state;
+	const mStatus = !ms.connected ? t('Не подключена') : ms.demo ? t('Демо-режим') : `${t('Подключена')} · ${ms.mode === 'wired' ? t('кабель') : '2.4G'}${ms.battery ? ` · ${ms.battery.percent}%` : ''}`;
+	const kStatus = !ks.connected ? t('Не подключена') : ks.demo ? t('Демо-режим') : `${t('Подключена')} · USB`;
+	for (const [id, ico, name, on, status] of [['mouse', mouseIco, 'X11', ms.connected, mStatus], ['kb', kbIco, 'X68HE', ks.connected, kStatus]]) {
+		const b = h(`<button class="dev-item ${device === id ? 'active' : ''} ${on ? 'on' : ''}">${ico}<span class="dev-txt"><b>${name}</b><small><i class="dev-dot ${on ? 'on' : ''}"></i>${status}</small></span></button>`);
+		b.onclick = () => setDevice(id);
+		box.appendChild(b);
+	}
 }
 const rerender = () => { const el = $(`#page-${page}`); RENDER[page]?.(el); updateOffline(); };
 function updateOffline() {
@@ -440,9 +449,9 @@ function mouseArt() {
 /* ============================== HOME ============================== */
 const RATE_NAMES = { 125: t('Энергосбережение'), 250: t('Офис'), 500: t('Игры'), 1000: t('Киберспорт') };
 const LIGHT_MODES = [
-	{ v: 0, n: t('Выключена'), pv: 'off' }, { v: 1, n: t('Статичный цвет'), pv: 'static' }, { v: 2, n: t('Дыхание'), pv: 'breath' },
-	{ v: 3, n: t('Неон'), pv: 'neon' }, { v: 4, n: t('Цветное дыхание'), pv: 'cbreath' }, { v: 5, n: t('Цвет текущего DPI'), pv: 'dpi' },
-	{ v: 6, n: t('Дыхание цветом DPI'), pv: 'dpibreath' },
+	{ v: 0, n: t('Выключена'), d: t('Светодиод не горит'), pv: 'off' }, { v: 1, n: t('Статичный цвет'), d: t('Один цвет постоянно'), pv: 'static' }, { v: 2, n: t('Дыхание'), d: t('Плавно гаснет и загорается'), pv: 'breath' },
+	{ v: 3, n: t('Неон'), d: t('Перелив по всем цветам'), pv: 'neon' }, { v: 4, n: t('Цветное дыхание'), d: t('Дыхание со сменой цвета'), pv: 'cbreath' }, { v: 5, n: t('Цвет текущего DPI'), d: t('Горит цветом текущей ступени'), pv: 'dpi' },
+	{ v: 6, n: t('Дыхание цветом DPI'), d: t('Дышит цветом текущей ступени'), pv: 'dpibreath' },
 ];
 
 function batteryRing(size = 170) {
@@ -475,6 +484,19 @@ const animateRings = (root) => requestAnimationFrame(() => requestAnimationFrame
 RENDER.home = (el) => {
 	const s = dev.state; if (!ready()) { el.innerHTML = ''; return; }
 	const cur = s.dpi.getCurrentStage(); const n = dev.stageCount();
+	// the mouse only reports the active profile: remember each profile's DPI/polling once it has been active
+	const cache = store.get('profCache', {});
+	if (!s.demo) { cache[s.profile] = { dpis: Array.from({ length: n }, (_, i) => s.dpi.getDpiValue(i + 1)), rate: s.rate }; store.set('profCache', cache); }
+	else cache[s.profile] = { dpis: Array.from({ length: n }, (_, i) => s.dpi.getDpiValue(i + 1)), rate: s.rate };
+	const profTiles = Array.from({ length: s.profileCount || 5 }, (_, i) => {
+		const p = i + 1; const c = cache[p]; const act = p === s.profile;
+		return `<div class="prof-tile ${act ? 'active' : ''}">
+			<div class="prof-head"><b>${t('Профиль {0}', p)}</b>${act ? `<span class="prof-badge">${t('Активен')}</span>` : ''}</div>
+			${c ? `<div class="prof-dpi num">${c.dpis.map((v) => fmtNum(v)).join(' / ')} <small>DPI</small></div><div class="prof-rate num">${c.rate} ${t('Гц')}</div>`
+				: `<div class="prof-empty">${t('Откройте профиль, чтобы увидеть его DPI')}</div>`}
+			${act ? '' : `<button class="btn sm prof-go" data-prof="${p}">${t('Сделать активным')}</button>`}
+		</div>`;
+	}).join('');
 	el.innerHTML = `
 	<div class="page-head"><div><h1>${t('Обзор')}</h1><p>${t('Всё главное о мышке. Настройки сохраняются прямо в память мыши и работают на любом компьютере.')}</p></div></div>
 	<div class="stagger grid">
@@ -503,7 +525,9 @@ RENDER.home = (el) => {
 			<div class="glass lit stat click" data-go="sensor"><div class="kicker">${t('Частота опроса')}</div><div class="v num">${s.rate}<small>${t('Гц')}</small></div><div class="hint">${RATE_NAMES[s.rate] ?? ''}</div></div>
 			<div class="glass lit stat click" data-go="light"><div class="kicker">${t('Подсветка')}</div><div class="v" style="font-size:22px;padding:4px 0 3px">${LIGHT_MODES.find((m) => m.v === s.light.lightMode)?.n ?? '—'}</div><div class="hint">${t('Яркость {0} из 8', s.light.brightnessLevel)}</div></div>
 		</div>
+		<div class="glass card"><h3>${t('Профили')}</h3><p class="sub">${t('Мышь хранит до 5 профилей со своими DPI, кнопками и подсветкой')}</p><div class="prof-grid">${profTiles}</div></div>
 	</div>`;
+	$$('[data-prof]', el).forEach((b) => (b.onclick = async () => { const p = +b.dataset.prof; try { await dev.switchProfile(p); toast(t('Профиль {0} активен', p)); } catch { toast(t('Не удалось переключить профиль'), true); } }));
 	$('#statDpi', el).onclick = () => { const next = (cur % n) + 1; dev.setCurrentStage(next); accentFromState(); RENDER.home(el); };
 	$$('[data-go]', el).forEach((x) => (x.onclick = () => go(x.dataset.go)));
 	animateRings(el);
@@ -830,7 +854,7 @@ RENDER.light = (el) => {
 	const mc = card(`<h3>${t('Режим')}</h3><p class="sub">${t('Режимы «по DPI» используют цвета ступеней из раздела DPI')}</p><div class="modes"></div>`);
 	const lc = hex(L.rgb);
 	for (const m of LIGHT_MODES) {
-		const b = h(`<button class="mode ${L.lightMode === m.v ? 'sel' : ''}" style="--lc:${lc}"><span class="pv pv-${m.pv}"></span><span class="nm">${m.n}</span></button>`);
+		const b = h(`<button class="mode ${L.lightMode === m.v ? 'sel' : ''}" style="--lc:${lc}"><span class="pv pv-${m.pv}"></span><span class="nm">${m.n}</span><span class="ds">${m.d}</span></button>`);
 		b.onclick = () => { dev.setLightMode(m.v); RENDER.light(el); el.classList.remove('enter'); };
 		$('.modes', mc).appendChild(b);
 	}
@@ -1316,6 +1340,7 @@ dev.addEventListener('launch', (e) => {
 	if (t) invoke('launch', { target: t }).catch((er) => toast(('' + t('Не удалось запустить:') + ' ') + er, true));
 });
 dev.addEventListener('battery', () => {
+	renderSwitch();
 	updatePill();
 	const b = dev.state.battery;
 	if (!dev.state.demo) recordBattery(b);

@@ -3,7 +3,7 @@ import { t, locale } from './lib/i18n.js';
 const DEC = (0.5).toLocaleString(locale()).charAt(1);
 import { SharkKeyboard, KB_LIGHT_MODES, KB_RATES, KEY_MODE, hidLabel } from './lib/keyboard.js';
 import { codeToUsage, modsFromEvent, comboLabel, isModifierCode } from './lib/keys.js';
-import { attachFx } from './lib/kb-fx.js';
+import { attachFx, animateBoard } from './lib/kb-fx.js';
 
 export const kb = new SharkKeyboard();
 
@@ -78,7 +78,15 @@ export function initKeyboard(ctx) {
 		const hero = $('.kb-hero', el);
 		hero.appendChild(h(`<div class="card-row" style="border:0;margin:0 0 14px;padding:0"><div><div class="kicker">Attack Shark</div><div style="font:700 26px 'Inter Display','Inter'">X68HE</div></div>
 			<div class="chips" style="margin:0"><span class="chip">${ICON.cable}<b>${t('Кабель USB')}</b></span><span class="chip">${t('Прошивка')} <b class="num">${(s.version >> 8).toString(16)}.${(s.version & 255).toString(16).padStart(2, '0')}</b></span><span class="chip">ID <b class="num">${s.devId}</b></span>${s.demo ? t('<span class="chip"><b>Демо</b></span>') : ''}</div></div>`));
-		hero.appendChild(board({ live: true, cls: 'big' }));
+		const bd = board({ live: true, cls: 'big' });
+		hero.appendChild(bd);
+		// the drawing shows the keyboard's current lighting effect, animated like the real thing
+		const L = s.led;
+		if (L && L.mode !== 0 && L.bright > 0) {
+			const W = Math.max(...s.keys.map((k) => k.x + k.w));
+			const caps = s.keys.map((k) => ({ el: $(`.kcap[data-pos="${k.pos}"]`, bd), x: (k.x + k.w / 2) / W, y: k.y / 4 })).filter((k) => k.el);
+			animateBoard(bd, caps, L.mode, () => kb.state.led ?? L);
+		}
 		if (!s.known) hero.appendChild(h(`<div class="note" style="margin-top:12px"><span>⚠️</span><span>${t('Ревизия клавиатуры (ID {0}) не знакома программе: раскладка взята от похожей X68HE и может не совпадать.', s.devId)}</span></div>`));
 		const w = s.keys.find((k) => k.hid === 0x1a);
 		if (w) { const i = kb.keyInfo(w.pos); $('#kbAct', el).innerHTML = `${i.travel.toFixed(2).replace('.', DEC)}<small>${t('мм')}</small>`; $('#kbRt', el).textContent = i.rt ? `Rapid Trigger ${mm(i.rtPress)} / ${mm(i.rtLift)}` : t('Rapid Trigger выключен'); }

@@ -106,3 +106,30 @@ export function attachFx(canvas, mode, opts) {
 	tiles.add({ canvas, mode, opts, st: makeState(mode * 7919 + 13) });
 	if (!raf) raf = requestAnimationFrame(loop);
 }
+
+/**
+ * Live preview of the current effect on a real keyboard drawing: every key's under-glow (--kled)
+ * follows the effect. `keys` = [{ el, x, y }] with x, y normalised to 0..1. Stops by itself once the
+ * board leaves the page.
+ */
+export function animateBoard(board, keys, mode, opts) {
+	const st = makeState(mode * 7919 + 13); const fx = FX[mode] ?? FX[1];
+	let lastT = 0;
+	const frame = (now) => {
+		if (!board.isConnected) return;
+		if (board.offsetParent !== null && now - lastT >= 45) {
+			lastT = now;
+			const o = opts(); const t = (now / 1000) * (0.45 + o.speed * 0.3); st.tick(t);
+			for (const k of keys) {
+				const e = fx(k.x, k.y, t, st);
+				const v = Math.max(0, Math.min(1, e.v)) * (0.45 + o.bright * 0.1375);
+				let rgb;
+				if ((o.dazzle || e.rainbow) && mode !== 1 && mode !== 0) rgb = hsl(e.h ?? 0, 0.9, 0.58);
+				else rgb = [o.rgb.r, o.rgb.g, o.rgb.b];
+				k.el.style.setProperty('--kled', `rgba(${rgb[0] | 0},${rgb[1] | 0},${rgb[2] | 0},${v.toFixed(2)})`);
+			}
+		}
+		requestAnimationFrame(frame);
+	};
+	requestAnimationFrame(frame);
+}

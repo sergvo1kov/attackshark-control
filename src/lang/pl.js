@@ -648,5 +648,18 @@ export default {
 	"Liquid Glass — стекло и блики, Studio — плотные панели в стиле утилит для девайсов": "Liquid Glass — szkło i poświata, Studio — pełne panele w stylu narzędzi do sprzętu",
 	"По устройству: цвет DPI мыши или подсветки клавиатуры": "Wg urządzenia: kolor DPI myszy lub podświetlenia klawiatury",
 	"Акцентный цвет": "Kolor akcentu",
-	"Цвет кнопок, выделения и индикаторов": "Kolor przycisków, zaznaczenia i wskaźników"
+	"Цвет кнопок, выделения и индикаторов": "Kolor przycisków, zaznaczenia i wskaźników",
+	"Устройства": "Urządzenia",
+	"Подключена": "Podłączona",
+	"Не подключена": "Niepodłączona",
+	"Активен": "Aktywny",
+	"Откройте профиль, чтобы увидеть его DPI": "Otwórz profil, aby zobaczyć jego DPI",
+	"Сделать активным": "Ustaw jako aktywny",
+	"Светодиод не горит": "Dioda nie świeci",
+	"Один цвет постоянно": "Jeden stały kolor",
+	"Плавно гаснет и загорается": "Płynnie gaśnie i się zapala",
+	"Перелив по всем цветам": "Przechodzi przez wszystkie kolory",
+	"Дыхание со сменой цвета": "Oddychanie ze zmianą koloru",
+	"Горит цветом текущей ступени": "Świeci kolorem bieżącego poziomu",
+	"Дышит цветом текущей ступени": "Oddycha kolorem bieżącego poziomu"
 };
